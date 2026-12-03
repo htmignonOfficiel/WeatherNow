@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>WeatherNow - Météo</title>
+
+    <!-- Liaison avec le fichier CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Liaison avec JavaScript -->
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <h1>WeatherNow ☀️</h1>
+        <p>Votre tableau de bord météo</p>
+    </header>
+
+    <main class="container">
+
+        <form class="search-form">
+            <label for="city-search">Rechercher une ville</label>
+
+            <div class="search-controls">
+                <input
+                    type="text"
+                    id="city-search"
+                    placeholder="Exemple : Kinshasa"
+                >
+
+                <button type="submit">Rechercher</button>
+            </div>
+        </form>
+
+        <section class="weather-card">
+
+            <h2>Kinshasa</h2>
+
+            <div class="weather-icon">☀️</div>
+
+            <h3>28°C</h3>
+
+            <p class="weather-description">Ensoleillé</p>
+
+            <div class="weather-details">
+                <p>💧 Humidité : 65 %</p>
+                <p>💨 Vent : 12 km/h</p>
+            </div>
+
+        </section>
+
+        <section class="forecast-section">
+
+            <h2>Prévisions sur 7 jours</h2>
+
+            <div class="forecast-container">
+
+                <div class="forecast-card">
+                    <h3>Lundi</h3>
+                    <div class="forecast-icon">☀️</div>
+                    <p>28°C</p>
+                    <span>22°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Mardi</h3>
+                    <div class="forecast-icon">🌤️</div>
+                    <p>27°C</p>
+                    <span>21°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Mercredi</h3>
+                    <div class="forecast-icon">🌧️</div>
+                    <p>25°C</p>
+                    <span>20°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Jeudi</h3>
+                    <div class="forecast-icon">☀️</div>
+                    <p>29°C</p>
+                    <span>22°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Vendredi</h3>
+                    <div class="forecast-icon">🌤️</div>
+                    <p>28°C</p>
+                    <span>21°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Samedi</h3>
+                    <div class="forecast-icon">☀️</div>
+                    <p>30°C</p>
+                    <span>23°C</span>
+                </div>
+
+                <div class="forecast-card">
+                    <h3>Dimanche</h3>
+                    <div class="forecast-icon">🌧️</div>
+                    <p>26°C</p>
+                    <span>20°C</span>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© 2026 WeatherNow - Projet SkillMe</p>
+    </footer>
+
+</body>
+</html>

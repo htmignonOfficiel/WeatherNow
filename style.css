@@ -1,0 +1,197 @@
+
+/* =================================
+   WEATHER NOW - DESIGN PRINCIPAL
+   Créateur : Atahora Bango Moise
+================================= */
+
+/* 1. Réglages généraux */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #101d40, #203d78);
+    color: #ffffff;
+    min-height: 100vh;
+    padding: 30px 20px;
+}
+
+/* 2. En-tête */
+.site-header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.site-header h1 {
+    font-size: 42px;
+    color: #38bdf8;
+    margin-bottom: 15px;
+}
+
+.site-header p {
+    font-size: 19px;
+    color: #e2e8f0;
+}
+
+/* 3. Contenu principal */
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+/* 4. Barre de recherche */
+.search-form {
+    max-width: 550px;
+    margin: 0 auto 35px;
+    text-align: center;
+}
+
+.search-form label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 17px;
+}
+
+.search-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.search-controls input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.search-controls button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #38bdf8;
+    color: #102040;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* 5. Carte météo principale */
+.weather-card {
+    background: rgba(255, 255, 255, 0.12);
+    max-width: 420px;
+    margin: 0 auto 45px;
+    padding: 35px;
+    text-align: center;
+    border-radius: 22px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.weather-card h2 {
+    font-size: 28px;
+    margin-bottom: 15px;
+}
+
+.weather-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
+}
+
+.weather-card h3 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.weather-description {
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+.weather-details {
+    margin-top: 15px;
+}
+
+.weather-details p {
+    font-size: 18px;
+    margin: 12px 0;
+}
+
+/* 6. Prévisions météo */
+.forecast-section h2 {
+    text-align: center;
+    font-size: 27px;
+    margin-bottom: 25px;
+}
+
+.forecast-container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.forecast-card {
+    flex: 1 1 120px;
+    max-width: 145px;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 20px 12px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+.forecast-card h3 {
+    font-size: 17px;
+    margin-bottom: 15px;
+}
+
+.forecast-icon {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.forecast-card p {
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.forecast-card span {
+    color: #cbd5e1;
+}
+
+/* 7. Pied de page et signature */
+footer {
+    text-align: center;
+    margin-top: 50px;
+    padding: 20px;
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+/* 8. Adaptation aux téléphones */
+@media (max-width: 600px) {
+
+    body {
+        padding: 20px 12px;
+    }
+
+    .site-header h1 {
+        font-size: 32px;
+    }
+
+    .search-controls {
+        flex-direction: column;
+    }
+
+    .search-controls button {
+        width: 100%;
+    }
+
+    .forecast-card {
+        flex: 1 1 110px;
+    }
+}
