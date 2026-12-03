@@ -6,119 +6,613 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>WeatherNow - Météo</title>
+    <meta name="description" content="WeatherNow : consultez les conditions météorologiques et les informations géographiques de vos villes, territoires et villages partout dans le monde.">
 
-    <!-- Liaison avec le fichier CSS -->
+    <meta name="theme-color" content="#101a35">
+
+    <title>WeatherNow - Tableau de bord météo</title>
+
     <link rel="stylesheet" href="style.css">
 
-    <!-- Liaison avec JavaScript -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        defer
+    ></script>
+
+    <script src="advanced-weather.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <header class="site-header">
-        <h1>WeatherNow ☀️</h1>
-        <p>Votre tableau de bord météo</p>
-    </header>
+    <div class="app-container">
 
-    <main class="container">
+        <!-- EN-TÊTE -->
+        <header class="site-header">
 
-        <form class="search-form">
-            <label for="city-search">Rechercher une ville</label>
+            <div class="brand">
+                <span class="brand-icon">☀️</span>
 
-            <div class="search-controls">
-                <input
-                    type="text"
-                    id="city-search"
-                    placeholder="Exemple : Kinshasa"
+                <div>
+                    <h1>WeatherNow</h1>
+                    <p>Votre météo, partout dans le monde</p>
+                </div>
+            </div>
+
+            <div class="header-label">
+                <span class="live-dot"></span>
+                Données météo en direct
+            </div>
+
+        </header>
+
+        <main>
+
+            <!-- PRÉSENTATION -->
+            <section class="welcome-section">
+
+                <div>
+                    <p class="eyebrow">TABLEAU DE BORD</p>
+
+                    <h2>Découvrez la météo</h2>
+
+                    <p class="welcome-text">
+                        Consultez les conditions météorologiques de votre ville,
+                        territoire ou village partout dans le monde.
+                    </p>
+                </div>
+
+            </section>
+
+            <!-- RECHERCHE -->
+            <section class="search-panel">
+
+                <form class="search-form">
+
+                    <label for="city-search">
+                        Rechercher une localité
+                    </label>
+
+                    <div class="search-controls">
+
+                        <input
+                            type="text"
+                            id="city-search"
+                            class="search-input"
+                            placeholder="Exemple : Kinshasa, Bili, Bosobolo..."
+                            autocomplete="off"
+                            required
+                        >
+
+                        <button type="submit">
+                            ⌕ Rechercher
+                        </button>
+
+                        <button
+                            type="button"
+                            id="location-button"
+                            class="location-button"
+                        >
+                            📍 Ma position
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p
+                    id="status-message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+            </section>
+
+            <!-- MÉTÉO ACTUELLE -->
+            <section class="dashboard-grid">
+
+                <div class="weather-card">
+
+                    <div class="card-top">
+                        <span class="card-label">MÉTÉO ACTUELLE</span>
+                        <span class="live-badge">● EN DIRECT</span>
+                    </div>
+
+                    <h2 id="city-name">Kinshasa</h2>
+
+                    <p
+                        class="weather-description"
+                        id="weather-description"
+                    >
+                        Chargement de la météo...
+                    </p>
+
+                    <div class="main-weather">
+
+                        <div class="weather-icon" id="weather-icon">
+                            ☀️
+                        </div>
+
+                        <h3 id="temperature">--°C</h3>
+
+                    </div>
+
+                    <div class="weather-details">
+
+                        <div class="detail-item">
+                            <span>💧</span>
+                            <p id="humidity">Humidité : -- %</p>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>💨</span>
+                            <p id="wind">Vent : -- km/h</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="side-panel">
+
+                    <div class="info-card">
+
+                        <div class="info-icon humidity-icon">💧</div>
+
+                        <div>
+                            <p class="info-label">Humidité de l'air</p>
+                            <h3 id="humidity-copy">-- %</h3>
+
+                            <p class="info-description">
+                                Taux d'humidité actuel
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="info-card">
+
+                        <div class="info-icon wind-icon">💨</div>
+
+                        <div>
+                            <p class="info-label">Vitesse du vent</p>
+                            <h3 id="wind-copy">-- km/h</h3>
+
+                            <p class="info-description">
+                                Vitesse actuelle du vent
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="tip-card">
+
+                        <span>🌍</span>
+
+                        <div>
+                            <h3>WeatherNow</h3>
+
+                            <p>
+                                Suivez les conditions météo et préparez vos journées.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- MÉTÉO AVANCÉE -->
+            <section class="advanced-weather-section">
+
+                <div class="section-heading">
+
+                    <div>
+                        <p class="eyebrow">ANALYSE MÉTÉOROLOGIQUE</p>
+
+                        <h2>Détails météorologiques avancés</h2>
+
+                        <p class="welcome-text">
+                            Découvrez davantage d'informations sur les conditions
+                            atmosphériques de votre localité.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="advanced-weather-grid">
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">🌡️</div>
+
+                        <div>
+                            <p>Température ressentie</p>
+                            <h3 id="feels-like">-- °C</h3>
+                            <span>Ressenti actuel</span>
+                        </div>
+                    </article>
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">☀️</div>
+
+                        <div>
+                            <p>Indice UV</p>
+                            <h3 id="uv-index">--</h3>
+                            <span id="uv-description">
+                                Rayonnement solaire
+                            </span>
+                        </div>
+                    </article>
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">🌅</div>
+
+                        <div>
+                            <p>Lever du soleil</p>
+                            <h3 id="sunrise">--:--</h3>
+                            <span>Heure locale</span>
+                        </div>
+                    </article>
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">🌇</div>
+
+                        <div>
+                            <p>Coucher du soleil</p>
+                            <h3 id="sunset">--:--</h3>
+                            <span>Heure locale</span>
+                        </div>
+                    </article>
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">🌬️</div>
+
+                        <div>
+                            <p>Pression atmosphérique</p>
+                            <h3 id="pressure">-- hPa</h3>
+                            <span>Pression au niveau de la mer</span>
+                        </div>
+                    </article>
+
+                    <article class="advanced-weather-card">
+                        <div class="advanced-icon">👁️</div>
+
+                        <div>
+                            <p>Visibilité</p>
+                            <h3 id="visibility">-- km</h3>
+                            <span>Distance de visibilité estimée</span>
+                        </div>
+                    </article>
+
+                </div>
+
+                <p
+                    id="advanced-weather-status"
+                    class="advanced-weather-status"
+                >
+                    En attente des données météorologiques...
+                </p>
+
+            </section>
+
+            <!-- PRÉVISIONS MÉTÉO HEURE PAR HEURE -->
+            <section
+                class="hourly-forecast-section"
+                id="hourly-forecast-section"
+                aria-labelledby="hourly-forecast-title"
+            >
+
+                <div class="section-heading">
+
+                    <div>
+                        <p class="eyebrow">PRÉVISIONS DÉTAILLÉES</p>
+
+                        <h2 id="hourly-forecast-title">
+                            Prévisions heure par heure
+                        </h2>
+
+                        <p class="welcome-text">
+                            Consultez l'évolution de la température,
+                            de la pluie, de l'humidité et du vent
+                            pendant les prochaines 24 heures.
+                            Les heures affichées correspondent au
+                            fuseau horaire de la localité sélectionnée.
+                        </p>
+                    </div>
+
+                    <span class="forecast-tag">
+                        24 heures
+                    </span>
+
+                </div>
+
+                <div
+                    class="hourly-forecast-container"
+                    id="hourly-forecast-container"
+                    aria-live="polite"
+                    aria-label="Prévisions météorologiques heure par heure"
                 >
 
-                <button type="submit">Rechercher</button>
-            </div>
-        </form>
+                    <p class="hourly-forecast-loading">
+                        En attente des prévisions horaires...
+                    </p>
 
-        <section class="weather-card">
-
-            <h2>Kinshasa</h2>
-
-            <div class="weather-icon">☀️</div>
-
-            <h3>28°C</h3>
-
-            <p class="weather-description">Ensoleillé</p>
-
-            <div class="weather-details">
-                <p>💧 Humidité : 65 %</p>
-                <p>💨 Vent : 12 km/h</p>
-            </div>
-
-        </section>
-
-        <section class="forecast-section">
-
-            <h2>Prévisions sur 7 jours</h2>
-
-            <div class="forecast-container">
-
-                <div class="forecast-card">
-                    <h3>Lundi</h3>
-                    <div class="forecast-icon">☀️</div>
-                    <p>28°C</p>
-                    <span>22°C</span>
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Mardi</h3>
-                    <div class="forecast-icon">🌤️</div>
-                    <p>27°C</p>
-                    <span>21°C</span>
+                <p
+                    id="hourly-forecast-status"
+                    class="advanced-weather-status"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Les prévisions horaires seront affichées
+                    après le chargement des données météo.
+                </p>
+
+            </section>
+
+            <!-- PRÉVISIONS MÉTÉO SUR 7 JOURS -->
+            <section class="forecast-section">
+
+                <div class="section-heading">
+
+                    <div>
+                        <p class="eyebrow">PRÉVISIONS À MOYEN TERME</p>
+                        <h2>Les 7 prochains jours</h2>
+                    </div>
+
+                    <span class="forecast-tag">7 jours</span>
+
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Mercredi</h3>
-                    <div class="forecast-icon">🌧️</div>
-                    <p>25°C</p>
-                    <span>20°C</span>
+                <div
+                    class="forecast-container"
+                    id="forecast-container"
+                >
+                    <p>Chargement des prévisions...</p>
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Jeudi</h3>
-                    <div class="forecast-icon">☀️</div>
-                    <p>29°C</p>
-                    <span>22°C</span>
+            </section>
+
+            <!-- FICHE GÉOGRAPHIQUE -->
+            <section
+                class="geographic-section"
+                id="geographic-section"
+            >
+
+                <div class="section-heading">
+
+                    <div>
+                        <p class="eyebrow">DÉCOUVERTE DU MONDE</p>
+
+                        <h2>Fiche géographique de la localité</h2>
+
+                        <p class="welcome-text">
+                            Découvrez les informations géographiques,
+                            administratives et démographiques de la localité
+                            sélectionnée.
+                        </p>
+                    </div>
+
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Vendredi</h3>
-                    <div class="forecast-icon">🌤️</div>
-                    <p>28°C</p>
-                    <span>21°C</span>
+                <!-- PHOTO ET IDENTITÉ DE LA LOCALITÉ -->
+                <div class="geographic-main-card">
+
+                    <div class="geographic-photo-container">
+
+                        <img
+                            id="geo-photo"
+                            class="geographic-photo"
+                            src=""
+                            alt="Photo de la localité sélectionnée"
+                            hidden
+                        >
+
+                        <div
+                            id="geo-photo-placeholder"
+                            class="geographic-photo-placeholder"
+                        >
+                            <span>🌍</span>
+                            <p>Photo de la localité</p>
+                            <small>
+                                En attente d'une image disponible
+                            </small>
+                        </div>
+
+                    </div>
+
+                    <div class="geographic-identity">
+
+                        <div class="geographic-country-line">
+
+                            <span id="geo-country-flag">🌐</span>
+
+                            <span id="geo-country-name">
+                                Pays non renseigné
+                            </span>
+
+                        </div>
+
+                        <h3 id="geo-locality-name">
+                            En attente d'une localité
+                        </h3>
+
+                        <p id="geo-administrative">
+                            Informations administratives en attente...
+                        </p>
+
+                        <p
+                            id="geo-loading"
+                            class="geographic-loading"
+                            role="status"
+                            aria-live="polite"
+                        >
+                            Sélectionnez une localité pour découvrir
+                            ses informations géographiques.
+                        </p>
+
+                    </div>
+
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Samedi</h3>
-                    <div class="forecast-icon">☀️</div>
-                    <p>30°C</p>
-                    <span>23°C</span>
+                <!-- INFORMATIONS GÉOGRAPHIQUES -->
+                <div class="geographic-grid">
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">👥</div>
+                        <div>
+                            <p>Population</p>
+                            <h3 id="geo-population">
+                                Donnée indisponible
+                            </h3>
+                            <span>Nombre d'habitants</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">🗺️</div>
+                        <div>
+                            <p>Superficie</p>
+                            <h3 id="geo-area">
+                                Donnée indisponible
+                            </h3>
+                            <span>Surface géographique</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">💰</div>
+                        <div>
+                            <p>Monnaie officielle</p>
+                            <h3 id="geo-currency">
+                                Donnée indisponible
+                            </h3>
+                            <span>Devise utilisée</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">🗣️</div>
+                        <div>
+                            <p>Langues</p>
+                            <h3 id="geo-languages">
+                                Donnée indisponible
+                            </h3>
+                            <span>Langues officielles ou principales</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">🌎</div>
+                        <div>
+                            <p>Continent</p>
+                            <h3 id="geo-continent">
+                                Donnée indisponible
+                            </h3>
+                            <span>Situation continentale</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">🕒</div>
+                        <div>
+                            <p>Fuseau horaire</p>
+                            <h3 id="geo-timezone">
+                                Donnée indisponible
+                            </h3>
+                            <span>Heure locale</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">📍</div>
+                        <div>
+                            <p>Latitude</p>
+                            <h3 id="geo-latitude">--</h3>
+                            <span>Coordonnée géographique</span>
+                        </div>
+                    </article>
+
+                    <article class="geographic-info-card">
+                        <div class="geographic-info-icon">📍</div>
+                        <div>
+                            <p>Longitude</p>
+                            <h3 id="geo-longitude">--</h3>
+                            <span>Coordonnée géographique</span>
+                        </div>
+                    </article>
+
                 </div>
 
-                <div class="forecast-card">
-                    <h3>Dimanche</h3>
-                    <div class="forecast-icon">🌧️</div>
-                    <p>26°C</p>
-                    <span>20°C</span>
+                <p
+                    id="geo-source"
+                    class="geographic-source"
+                >
+                    Les informations géographiques seront affichées
+                    lorsqu'elles seront disponibles.
+                </p>
+
+            </section>
+
+            <!-- CARTE GÉOGRAPHIQUE INTERACTIVE -->
+            <section class="map-section">
+
+                <div class="section-heading">
+
+                    <div>
+                        <p class="eyebrow">
+                            EXPLORATION GÉOGRAPHIQUE
+                        </p>
+
+                        <h2>Explorez la carte</h2>
+
+                        <p class="welcome-text">
+                            Explorez les villes, provinces, territoires,
+                            villages et localités du monde entier.
+                        </p>
+                    </div>
+
                 </div>
 
-            </div>
+                <div class="map-container">
 
-        </section>
+                    <div
+                        id="weather-map"
+                        aria-label="Carte géographique interactive du monde"
+                    ></div>
 
-    </main>
+                </div>
 
-    <footer>
-        <p>© 2026 WeatherNow - Projet SkillMe</p>
-    </footer>
+                <p class="map-note">
+                    🌍 Carte interactive — Zoomez et déplacez-vous
+                    pour explorer les différentes localités.
+                </p>
+
+            </section>
+
+        </main>
+
+        <!-- PIED DE PAGE -->
+        <footer>
+
+            <p>© 2026 WeatherNow · Projet SkillMe</p>
+
+            <p>
+                Créé et développé par
+                <strong>Atahora Bango Mignon</strong>
+            </p>
+
+        </footer>
+
+    </div>
 
 </body>
+
 </html>
