@@ -1,4 +1,3 @@
-
 /* ==========================================
    WEATHER NOW
    Développé par Atahora Bango Mignon
@@ -32,6 +31,7 @@ const statusMessage = document.getElementById("status-message");
 const humidityCopy = document.getElementById("humidity-copy");
 const windCopy = document.getElementById("wind-copy");
 const locationButton = document.getElementById("location-button");
+const temperatureUnitButton = document.getElementById("temperature-unit-toggle");
 
 const hourlyForecastContainer =
     document.getElementById("hourly-forecast-container");
@@ -83,6 +83,203 @@ let weatherRequestId = 0;
 let searchRequestId = 0;
 let mapClickRequestId = 0;
 let geographyRequestId = 0;
+
+// ==========================================
+// 1.1. UNITÉS ET RENDU DES TEMPÉRATURES
+// ==========================================
+
+// Les données météo sont toujours conservées en Celsius.
+let temperatureUnit = "C";
+let latestWeatherData = null;
+
+// Jeu de données pédagogique demandé dans l'exercice SkillMe.
+const sampleWeather = {
+    current: {
+        city: "Kinshasa",
+        temperature_2m: 28,
+        weather_code: 0,
+        is_day: 1,
+        relative_humidity_2m: 65,
+        wind_speed_10m: 12,
+        condition: "sunny"
+    },
+    daily: [
+        { date: "2026-12-04", weather_code: 0, temperature_2m_max: 31, temperature_2m_min: 23, condition: "sunny" },
+        { date: "2026-12-05", weather_code: 3, temperature_2m_max: 29, temperature_2m_min: 22, condition: "cloudy" },
+        { date: "2026-12-06", weather_code: 61, temperature_2m_max: 27, temperature_2m_min: 21, condition: "rain" },
+        { date: "2026-12-07", weather_code: 0, temperature_2m_max: 32, temperature_2m_min: 24, condition: "sunny" },
+        { date: "2026-12-08", weather_code: 2, temperature_2m_max: 28, temperature_2m_min: 22, condition: "cloudy" },
+        { date: "2026-12-09", weather_code: 63, temperature_2m_max: 26, temperature_2m_min: 20, condition: "rain" },
+        { date: "2026-12-10", weather_code: 1, temperature_2m_max: 30, temperature_2m_min: 23, condition: "sunny" }
+    ]
+};
+
+// Retourne l'emoji correspondant à une condition météo.
+function getWeatherEmoji(condition) {
+    const value = String(condition ?? "").toLowerCase();
+
+    if (["sunny", "sun", "clear", "ensoleillé", "ensoleille"].includes(value)) {
+        return "☀️";
+    }
+
+    if (["cloudy", "cloud", "overcast", "nuageux", "couvert"].includes(value)) {
+        return "☁️";
+    }
+
+    if (["rain", "rainy", "pluie", "rain showers"].includes(value)) {
+        return "🌧️";
+    }
+
+    if (["snow", "snowy", "neige"].includes(value)) {
+        return "❄️";
+    }
+
+    if (["storm", "thunderstorm", "orage"].includes(value)) {
+        return "⛈️";
+    }
+
+    if (["fog", "mist", "brouillard"].includes(value)) {
+        return "🌫️";
+    }
+
+    return "🌡️";
+}
+
+// Conversion Celsius vers Fahrenheit, avec arrondi à l'affichage.
+function convertTemperature(celsius) {
+    const value = Number(celsius);
+
+    if (!Number.isFinite(value)) return null;
+
+    return temperatureUnit === "F"
+        ? Math.round((value * 9 / 5) + 32)
+        : Math.round(value);
+}
+
+function formatTemperature(celsius) {
+    const value = convertTemperature(celsius);
+
+    return value === null
+        ? `--°${temperatureUnit}`
+        : `${value}°${temperatureUnit}`;
+}
+
+// Affiche les conditions météorologiques actuelles.
+function renderCurrent(data) {
+    if (!data) return;
+
+    if (temperature) {
+        temperature.textContent = formatTemperature(data.temperature_2m);
+    }
+
+    const currentWeather =
+        data.weather_code !== undefined && data.weather_code !== null
+            ? getWeatherInfo(data.weather_code, data.is_day)
+            : [String(data.condition || "Conditions inconnues"), getWeatherEmoji(data.condition)];
+
+    if (weatherDescription) {
+        weatherDescription.textContent = currentWeather[0];
+    }
+
+    if (weatherIcon) {
+        weatherIcon.textContent = currentWeather[1];
+    }
+
+    const humidityValue = data.relative_humidity_2m ?? "--";
+
+    if (humidity) {
+        humidity.textContent = `💧 Humidité : ${humidityValue} %`;
+    }
+
+    if (humidityCopy) {
+        humidityCopy.textContent = `${humidityValue} %`;
+    }
+
+    const windValue = data.wind_speed_10m ?? "--";
+
+    if (wind) {
+        wind.textContent = `💨 Vent : ${windValue} km/h`;
+    }
+
+    if (windCopy) {
+        windCopy.textContent = `${windValue} km/h`;
+    }
+}
+
+// Crée les cartes des prévisions à partir d'un tableau de journées.
+function renderForecast(days) {
+    if (!forecastContainer) return;
+
+    forecastContainer.replaceChildren();
+
+    if (!Array.isArray(days) || days.length === 0) {
+        forecastContainer.textContent = "Les prévisions ne sont pas disponibles.";
+        return;
+    }
+
+    days.forEach(dayData => {
+        const day = new Date(`${dayData.date}T12:00:00`);
+        const dayName = day.toLocaleDateString("fr-FR", { weekday: "long" });
+        const weather =
+            dayData.weather_code !== undefined && dayData.weather_code !== null
+                ? getWeatherInfo(dayData.weather_code)
+                : [String(dayData.condition || "Conditions inconnues"), getWeatherEmoji(dayData.condition)];
+
+        const card = document.createElement("div");
+        card.className = "forecast-card";
+
+        const title = document.createElement("h3");
+        title.textContent =
+            dayName.charAt(0).toUpperCase() + dayName.slice(1);
+
+        const icon = document.createElement("div");
+        icon.className = "forecast-icon";
+        icon.textContent = weather[1];
+
+        const max = document.createElement("p");
+        max.textContent = formatTemperature(dayData.temperature_2m_max);
+
+        const min = document.createElement("span");
+        min.textContent = formatTemperature(dayData.temperature_2m_min);
+
+        card.append(title, icon, max, min);
+        forecastContainer.appendChild(card);
+    });
+}
+
+// Rafraîchit toutes les températures visibles quand l'unité change.
+function refreshTemperatureDisplays() {
+    if (latestWeatherData) {
+        renderCurrent(latestWeatherData.current);
+
+        const daily = latestWeatherData.daily;
+        if (daily?.time) {
+            renderForecast(daily.time.map((date, index) => ({
+                date,
+                weather_code: daily.weather_code?.[index],
+                temperature_2m_max: daily.temperature_2m_max?.[index],
+                temperature_2m_min: daily.temperature_2m_min?.[index]
+            })));
+        }
+
+        renderHourlyForecast(latestWeatherData.hourly, latestWeatherData.current);
+    }
+
+    window.dispatchEvent(new CustomEvent("weathernow:temperature-unit-change", {
+        detail: { unit: temperatureUnit }
+    }));
+
+    if (temperatureUnitButton) {
+        temperatureUnitButton.textContent =
+            temperatureUnit === "C" ? "Afficher °F" : "Afficher °C";
+        temperatureUnitButton.setAttribute(
+            "aria-label",
+            temperatureUnit === "C"
+                ? "Afficher les températures en Fahrenheit"
+                : "Afficher les températures en Celsius"
+        );
+    }
+}
 
 // Cache
 const reverseGeocodeCache = new Map();
@@ -1432,10 +1629,7 @@ function renderHourlyForecast(hourlyData, currentData) {
 
         const temperatureElement = document.createElement("h3");
         temperatureElement.className = "hourly-temperature";
-        temperatureElement.textContent =
-            Number.isFinite(Number(temp))
-                ? `${Math.round(temp)}°C`
-                : "--°C";
+        temperatureElement.textContent = formatTemperature(temp);
 
         const rain = document.createElement("p");
         rain.className = "hourly-detail";
@@ -1545,92 +1739,20 @@ async function loadWeather(location) {
             throw new Error("Les données météo sont incomplètes.");
         }
 
+        latestWeatherData = data;
+
         if (cityName) cityName.textContent = location.name;
 
-        if (temperature) {
-            temperature.textContent =
-                `${Math.round(data.current.temperature_2m)}°C`;
-        }
-
-        const currentWeather = getWeatherInfo(
-            data.current.weather_code,
-            data.current.is_day
-        );
-
-        if (weatherDescription) {
-            weatherDescription.textContent = currentWeather[0];
-        }
-
-        if (weatherIcon) {
-            weatherIcon.textContent = currentWeather[1];
-        }
-
-        const humidityValue = data.current.relative_humidity_2m;
-
-        if (humidity) {
-            humidity.textContent = `💧 Humidité : ${humidityValue} %`;
-        }
-
-        if (humidityCopy) {
-            humidityCopy.textContent = `${humidityValue} %`;
-        }
-
-        const windValue = data.current.wind_speed_10m;
-
-        if (wind) {
-            wind.textContent = `💨 Vent : ${windValue} km/h`;
-        }
-
-        if (windCopy) {
-            windCopy.textContent = `${windValue} km/h`;
-        }
+        renderCurrent(data.current);
 
         renderHourlyForecast(data.hourly, data.current);
 
-        if (forecastContainer) {
-            forecastContainer.replaceChildren();
-
-            data.daily.time.forEach((date, index) => {
-                const day = new Date(`${date}T12:00:00`);
-
-                const dayName = day.toLocaleDateString(
-                    "fr-FR",
-                    { weekday: "long" }
-                );
-
-                const weather = getWeatherInfo(
-                    data.daily.weather_code[index]
-                );
-
-                const maxTemp = Math.round(
-                    data.daily.temperature_2m_max[index]
-                );
-
-                const minTemp = Math.round(
-                    data.daily.temperature_2m_min[index]
-                );
-
-                const card = document.createElement("div");
-                card.className = "forecast-card";
-
-                const title = document.createElement("h3");
-                title.textContent =
-                    dayName.charAt(0).toUpperCase() + dayName.slice(1);
-
-                const icon = document.createElement("div");
-                icon.className = "forecast-icon";
-                icon.textContent = weather[1];
-
-                const max = document.createElement("p");
-                max.textContent = `${maxTemp}°C`;
-
-                const min = document.createElement("span");
-                min.textContent = `${minTemp}°C`;
-
-                card.append(title, icon, max, min);
-                forecastContainer.appendChild(card);
-            });
-        }
+        renderForecast(data.daily.time.map((date, index) => ({
+            date,
+            weather_code: data.daily.weather_code?.[index],
+            temperature_2m_max: data.daily.temperature_2m_max?.[index],
+            temperature_2m_min: data.daily.temperature_2m_min?.[index]
+        })));
 
         const area = [
             location.admin3,
@@ -1745,9 +1867,57 @@ async function searchWeather(query) {
 if (searchForm) {
     searchForm.addEventListener("submit", event => {
         event.preventDefault();
-        searchWeather(searchInput.value);
+
+        const city = searchInput?.value.trim() || "";
+
+        if (!city) {
+            showStatus("Veuillez saisir une localité.");
+            searchInput?.focus();
+            return;
+        }
+
+        searchWeather(city);
     });
 }
+
+if (temperatureUnitButton) {
+    temperatureUnitButton.addEventListener("click", () => {
+        temperatureUnit = temperatureUnit === "C" ? "F" : "C";
+        refreshTemperatureDisplays();
+    });
+
+    temperatureUnitButton.textContent = "Afficher °F";
+}
+
+// Styles du bouton de conversion.
+const temperatureToggleStyle = document.createElement("style");
+temperatureToggleStyle.textContent = `
+    .temperature-unit-toggle {
+        margin-left: 12px;
+        padding: 9px 14px;
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 10px;
+        background: rgba(255,255,255,.10);
+        color: inherit;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .2s ease, transform .2s ease;
+    }
+
+    .temperature-unit-toggle:hover {
+        background: rgba(255,255,255,.18);
+        transform: translateY(-2px);
+    }
+
+    @media (max-width: 520px) {
+        .temperature-unit-toggle {
+            margin: 10px 0 0;
+        }
+    }
+`;
+document.head.appendChild(temperatureToggleStyle);
 
 // ==========================================
 // 23. GÉOLOCALISATION

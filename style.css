@@ -1536,3 +1536,46 @@ footer strong {
         animation-duration: 0.01ms !important;
     }
 }
+
+
+/* 20. BOUTON DE CONVERSION °C / °F - SKILLME SEMAINE 2 */
+
+.temperature-unit-toggle {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+
+.temperature-unit-toggle:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.7);
+    background: rgba(56, 189, 248, 0.2);
+}
+
+.temperature-unit-toggle:active {
+    transform: scale(0.98);
+}
+
+.temperature-unit-toggle:focus-visible {
+    outline: 3px solid rgba(56, 189, 248, 0.7);
+    outline-offset: 3px;
+}
+
+@media (max-width: 550px) {
+    .temperature-unit-toggle {
+        padding: 9px 14px;
+        font-size: 12px;
+    }
+}

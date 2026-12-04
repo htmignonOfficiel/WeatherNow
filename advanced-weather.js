@@ -1,4 +1,3 @@
-
 /* ==========================================
    WEATHER NOW - METEO AVANCEE
    Créateur : Atahora Bango Mignon
@@ -10,6 +9,8 @@
     const originalFetch = window.fetch.bind(window);
 
     let latestRequestId = 0;
+    let latestApparentTemperatureCelsius = null;
+    let currentTemperatureUnit = "C";
 
     const elements = {
         feelsLike: document.getElementById("feels-like"),
@@ -39,6 +40,34 @@
         element.textContent = `${value}${unit}`;
     }
 
+    function renderFeelsLike() {
+        if (!elements.feelsLike) return;
+
+        if (
+            latestApparentTemperatureCelsius === null ||
+            !Number.isFinite(Number(latestApparentTemperatureCelsius))
+        ) {
+            elements.feelsLike.textContent = `-- °${currentTemperatureUnit}`;
+            return;
+        }
+
+        const value = currentTemperatureUnit === "F"
+            ? Math.round((Number(latestApparentTemperatureCelsius) * 9 / 5) + 32)
+            : Math.round(Number(latestApparentTemperatureCelsius));
+
+        elements.feelsLike.textContent = `${value} °${currentTemperatureUnit}`;
+    }
+
+    // Synchronisation avec le bouton °C / °F du tableau de bord principal.
+    window.addEventListener("weathernow:temperature-unit-change", event => {
+        const unit = event.detail?.unit;
+
+        if (unit !== "C" && unit !== "F") return;
+
+        currentTemperatureUnit = unit;
+        renderFeelsLike();
+    });
+
     function formatTime(value) {
         if (!value) return "--:--";
 
@@ -63,7 +92,9 @@
     }
 
     function resetAdvancedWeather() {
-        displayValue(elements.feelsLike, null);
+        latestApparentTemperatureCelsius = null;
+        renderFeelsLike();
+
         displayValue(elements.uvIndex, null);
         displayValue(elements.pressure, null);
         displayValue(elements.visibility, null);
@@ -109,11 +140,9 @@
             const current = data.current || {};
             const daily = data.daily || {};
 
-            displayValue(
-                elements.feelsLike,
-                current.apparent_temperature,
-                " °C"
-            );
+            latestApparentTemperatureCelsius =
+                current.apparent_temperature ?? null;
+            renderFeelsLike();
 
             displayValue(
                 elements.uvIndex,
