@@ -2111,4 +2111,24 @@ async function loadRainViewerRadar() {
 // ==========================================
 
 initializeWeatherMap();
-searchWeather("Kinshasa");
+
+// Si une dernière ville valide est mémorisée, week4.js la restaurera.
+// Évite de lancer en parallèle la recherche initiale de Kinshasa.
+let hasSavedWeatherNowCity = false;
+try {
+    const savedCity = JSON.parse(
+        localStorage.getItem("weathernow:last-city:v1") || "null"
+    );
+    hasSavedWeatherNowCity = Boolean(
+        savedCity &&
+        typeof savedCity.name === "string" &&
+        Number.isFinite(Number(savedCity.latitude)) &&
+        Number.isFinite(Number(savedCity.longitude))
+    );
+} catch (error) {
+    console.warn("WeatherNow : dernière ville mémorisée illisible.", error);
+}
+
+if (!hasSavedWeatherNowCity) {
+    searchWeather("Kinshasa");
+}
