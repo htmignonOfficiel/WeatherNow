@@ -26,6 +26,7 @@
 
     <script src="advanced-weather.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="week4.js" defer></script>
 </head>
 
 <body>
@@ -113,6 +114,20 @@
 
             </section>
 
+            <!-- VILLES FAVORITES — SKILLME SEMAINE 4 -->
+            <section class="saved-cities-section" aria-labelledby="saved-cities-title">
+                <div class="saved-cities-heading">
+                    <div>
+                        <h2 id="saved-cities-title">⭐ Mes villes favorites</h2>
+                        <p>Enregistrez vos villes pour les retrouver en un clic.</p>
+                    </div>
+                </div>
+                <div id="saved-cities-list" class="saved-cities-list" aria-label="Liste des villes favorites">
+                    <p class="saved-cities-empty">Chargement des villes favorites...</p>
+                </div>
+                <p id="saved-cities-status" class="saved-cities-status" role="status" aria-live="polite"></p>
+            </section>
+
             <!-- MÉTÉO ACTUELLE -->
             <section class="dashboard-grid">
 
@@ -123,7 +138,12 @@
                         <span class="live-badge">● EN DIRECT</span>
                     </div>
 
-                    <h2 id="city-name">Kinshasa</h2>
+                    <div class="city-title-actions">
+                        <h2 id="city-name">Kinshasa</h2>
+                        <button type="button" id="save-city-button" class="save-city-button" disabled>
+                            ☆ Enregistrer cette ville
+                        </button>
+                    </div>
 
                     <p
                         class="weather-description"
