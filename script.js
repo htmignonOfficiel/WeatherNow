@@ -1,14 +1,13 @@
+
 /* ==========================================
    WEATHER NOW
    Développé par Atahora Bango Mignon
    Météo : Open-Meteo
    Géographie : Open-Meteo + OpenStreetMap
    Informations pays : Wikidata
-   Population / superficie : OpenStreetMap + Wikidata
    Photos : Wikimedia Commons
    Carte : Leaflet + Esri
    Radar : RainViewer
-   Prévisions horaires : Open-Meteo
    Couverture : MONDIALE
 ========================================== */
 
@@ -40,16 +39,11 @@ const hourlyForecastStatus =
 
 // Fiche géographique
 const geoPhoto = document.getElementById("geo-photo");
-const geoPhotoPlaceholder =
-    document.getElementById("geo-photo-placeholder");
-const geoLocalityName =
-    document.getElementById("geo-locality-name");
-const geoAdministrative =
-    document.getElementById("geo-administrative");
-const geoCountryFlag =
-    document.getElementById("geo-country-flag");
-const geoCountryName =
-    document.getElementById("geo-country-name");
+const geoPhotoPlaceholder = document.getElementById("geo-photo-placeholder");
+const geoLocalityName = document.getElementById("geo-locality-name");
+const geoAdministrative = document.getElementById("geo-administrative");
+const geoCountryFlag = document.getElementById("geo-country-flag");
+const geoCountryName = document.getElementById("geo-country-name");
 const geoLoading = document.getElementById("geo-loading");
 const geoPopulation = document.getElementById("geo-population");
 const geoArea = document.getElementById("geo-area");
@@ -85,14 +79,12 @@ let mapClickRequestId = 0;
 let geographyRequestId = 0;
 
 // ==========================================
-// 1.1. UNITÉS ET RENDU DES TEMPÉRATURES
+// 2. UNITÉS ET TEMPÉRATURES
 // ==========================================
 
-// Les données météo sont toujours conservées en Celsius.
 let temperatureUnit = "C";
 let latestWeatherData = null;
 
-// Jeu de données pédagogique demandé dans l'exercice SkillMe.
 const sampleWeather = {
     current: {
         city: "Kinshasa",
@@ -104,51 +96,31 @@ const sampleWeather = {
         condition: "sunny"
     },
     daily: [
-        { date: "2026-12-04", weather_code: 0, temperature_2m_max: 31, temperature_2m_min: 23, condition: "sunny" },
-        { date: "2026-12-05", weather_code: 3, temperature_2m_max: 29, temperature_2m_min: 22, condition: "cloudy" },
-        { date: "2026-12-06", weather_code: 61, temperature_2m_max: 27, temperature_2m_min: 21, condition: "rain" },
-        { date: "2026-12-07", weather_code: 0, temperature_2m_max: 32, temperature_2m_min: 24, condition: "sunny" },
-        { date: "2026-12-08", weather_code: 2, temperature_2m_max: 28, temperature_2m_min: 22, condition: "cloudy" },
-        { date: "2026-12-09", weather_code: 63, temperature_2m_max: 26, temperature_2m_min: 20, condition: "rain" },
-        { date: "2026-12-10", weather_code: 1, temperature_2m_max: 30, temperature_2m_min: 23, condition: "sunny" }
+        { date: "2026-12-04", weather_code: 0, temperature_2m_max: 31, temperature_2m_min: 23 },
+        { date: "2026-12-05", weather_code: 3, temperature_2m_max: 29, temperature_2m_min: 22 },
+        { date: "2026-12-06", weather_code: 61, temperature_2m_max: 27, temperature_2m_min: 21 },
+        { date: "2026-12-07", weather_code: 0, temperature_2m_max: 32, temperature_2m_min: 24 },
+        { date: "2026-12-08", weather_code: 2, temperature_2m_max: 28, temperature_2m_min: 22 },
+        { date: "2026-12-09", weather_code: 63, temperature_2m_max: 26, temperature_2m_min: 20 },
+        { date: "2026-12-10", weather_code: 1, temperature_2m_max: 30, temperature_2m_min: 23 }
     ]
 };
 
-// Retourne l'emoji correspondant à une condition météo.
 function getWeatherEmoji(condition) {
     const value = String(condition ?? "").toLowerCase();
 
-    if (["sunny", "sun", "clear", "ensoleillé", "ensoleille"].includes(value)) {
-        return "☀️";
-    }
-
-    if (["cloudy", "cloud", "overcast", "nuageux", "couvert"].includes(value)) {
-        return "☁️";
-    }
-
-    if (["rain", "rainy", "pluie", "rain showers"].includes(value)) {
-        return "🌧️";
-    }
-
-    if (["snow", "snowy", "neige"].includes(value)) {
-        return "❄️";
-    }
-
-    if (["storm", "thunderstorm", "orage"].includes(value)) {
-        return "⛈️";
-    }
-
-    if (["fog", "mist", "brouillard"].includes(value)) {
-        return "🌫️";
-    }
+    if (["sunny", "sun", "clear", "ensoleillé", "ensoleille"].includes(value)) return "☀️";
+    if (["cloudy", "cloud", "overcast", "nuageux", "couvert"].includes(value)) return "☁️";
+    if (["rain", "rainy", "pluie", "rain showers"].includes(value)) return "🌧️";
+    if (["snow", "snowy", "neige"].includes(value)) return "❄️";
+    if (["storm", "thunderstorm", "orage"].includes(value)) return "⛈️";
+    if (["fog", "mist", "brouillard"].includes(value)) return "🌫️";
 
     return "🌡️";
 }
 
-// Conversion Celsius vers Fahrenheit, avec arrondi à l'affichage.
 function convertTemperature(celsius) {
     const value = Number(celsius);
-
     if (!Number.isFinite(value)) return null;
 
     return temperatureUnit === "F"
@@ -158,13 +130,48 @@ function convertTemperature(celsius) {
 
 function formatTemperature(celsius) {
     const value = convertTemperature(celsius);
-
-    return value === null
-        ? `--°${temperatureUnit}`
-        : `${value}°${temperatureUnit}`;
+    return value === null ? `--°${temperatureUnit}` : `${value}°${temperatureUnit}`;
 }
 
-// Affiche les conditions météorologiques actuelles.
+// ==========================================
+// 3. TRADUCTION MÉTÉO
+// ==========================================
+
+function getWeatherInfo(code, isDay = 1) {
+    const weatherCodes = {
+        0: ["Ensoleillé", "☀️"],
+        1: ["Principalement dégagé", "🌤️"],
+        2: ["Partiellement nuageux", "⛅"],
+        3: ["Couvert", "☁️"],
+        45: ["Brouillard", "🌫️"],
+        48: ["Brouillard givrant", "🌫️"],
+        51: ["Bruine légère", "🌦️"],
+        53: ["Bruine modérée", "🌦️"],
+        55: ["Bruine dense", "🌧️"],
+        61: ["Pluie légère", "🌦️"],
+        63: ["Pluie modérée", "🌧️"],
+        65: ["Pluie forte", "🌧️"],
+        71: ["Neige légère", "🌨️"],
+        73: ["Neige modérée", "🌨️"],
+        75: ["Neige forte", "❄️"],
+        80: ["Averses légères", "🌦️"],
+        81: ["Averses modérées", "🌧️"],
+        82: ["Fortes averses", "⛈️"],
+        95: ["Orage", "⛈️"],
+        96: ["Orage avec grêle", "⛈️"],
+        99: ["Orage violent", "⛈️"]
+    };
+
+    const info = weatherCodes[code] || ["Conditions inconnues", "🌡️"];
+
+    if (code === 0 && !isDay) return ["Ciel dégagé", "🌙"];
+    return info;
+}
+
+// ==========================================
+// 4. RENDU DES DONNÉES MÉTÉO
+// ==========================================
+
 function renderCurrent(data) {
     if (!data) return;
 
@@ -177,36 +184,18 @@ function renderCurrent(data) {
             ? getWeatherInfo(data.weather_code, data.is_day)
             : [String(data.condition || "Conditions inconnues"), getWeatherEmoji(data.condition)];
 
-    if (weatherDescription) {
-        weatherDescription.textContent = currentWeather[0];
-    }
-
-    if (weatherIcon) {
-        weatherIcon.textContent = currentWeather[1];
-    }
+    if (weatherDescription) weatherDescription.textContent = currentWeather[0];
+    if (weatherIcon) weatherIcon.textContent = currentWeather[1];
 
     const humidityValue = data.relative_humidity_2m ?? "--";
-
-    if (humidity) {
-        humidity.textContent = `💧 Humidité : ${humidityValue} %`;
-    }
-
-    if (humidityCopy) {
-        humidityCopy.textContent = `${humidityValue} %`;
-    }
+    if (humidity) humidity.textContent = `💧 Humidité : ${humidityValue} %`;
+    if (humidityCopy) humidityCopy.textContent = `${humidityValue} %`;
 
     const windValue = data.wind_speed_10m ?? "--";
-
-    if (wind) {
-        wind.textContent = `💨 Vent : ${windValue} km/h`;
-    }
-
-    if (windCopy) {
-        windCopy.textContent = `${windValue} km/h`;
-    }
+    if (wind) wind.textContent = `💨 Vent : ${windValue} km/h`;
+    if (windCopy) windCopy.textContent = `${windValue} km/h`;
 }
 
-// Crée les cartes des prévisions à partir d'un tableau de journées.
 function renderForecast(days) {
     if (!forecastContainer) return;
 
@@ -220,17 +209,13 @@ function renderForecast(days) {
     days.forEach(dayData => {
         const day = new Date(`${dayData.date}T12:00:00`);
         const dayName = day.toLocaleDateString("fr-FR", { weekday: "long" });
-        const weather =
-            dayData.weather_code !== undefined && dayData.weather_code !== null
-                ? getWeatherInfo(dayData.weather_code)
-                : [String(dayData.condition || "Conditions inconnues"), getWeatherEmoji(dayData.condition)];
+        const weather = getWeatherInfo(dayData.weather_code);
 
         const card = document.createElement("div");
         card.className = "forecast-card";
 
         const title = document.createElement("h3");
-        title.textContent =
-            dayName.charAt(0).toUpperCase() + dayName.slice(1);
+        title.textContent = dayName.charAt(0).toUpperCase() + dayName.slice(1);
 
         const icon = document.createElement("div");
         icon.className = "forecast-icon";
@@ -247,7 +232,6 @@ function renderForecast(days) {
     });
 }
 
-// Rafraîchit toutes les températures visibles quand l'unité change.
 function refreshTemperatureDisplays() {
     if (latestWeatherData) {
         renderCurrent(latestWeatherData.current);
@@ -281,17 +265,16 @@ function refreshTemperatureDisplays() {
     }
 }
 
-// Cache
+// ==========================================
+// 5. CACHES ET MESSAGES
+// ==========================================
+
 const reverseGeocodeCache = new Map();
 const osmDetailsCache = new Map();
 const countryInformationCache = new Map();
 const localityStatisticsCache = new Map();
 
 let lastNominatimRequest = 0;
-
-// ==========================================
-// 2. MESSAGES
-// ==========================================
 
 function showStatus(message) {
     if (statusMessage) statusMessage.textContent = message;
@@ -312,14 +295,11 @@ function showRadarMessage(message) {
     }
 
     radarInfo.textContent = message;
-
-    if (radarLegendStatus) {
-        radarLegendStatus.textContent = message;
-    }
+    if (radarLegendStatus) radarLegendStatus.textContent = message;
 }
 
 // ==========================================
-// 3. OUTILS GÉOGRAPHIQUES
+// 6. OUTILS GÉOGRAPHIQUES
 // ==========================================
 
 function normalizeText(value) {
@@ -350,17 +330,11 @@ function distanceBetweenPlaces(a, b) {
 }
 
 function getPlaceDetails(place) {
-    return [
-        place.admin3,
-        place.admin2,
-        place.admin1,
-        place.country
-    ].filter(Boolean);
+    return [place.admin3, place.admin2, place.admin1, place.country].filter(Boolean);
 }
 
 function getPlaceLabel(place) {
     const details = getPlaceDetails(place);
-
     return details.length
         ? `${place.name} — ${details.join(", ")}`
         : `${place.name} — ${place.source || "Localité"}`;
@@ -374,9 +348,7 @@ function mergePlaceInformation(existing, incoming) {
         "admin1", "admin2", "admin3",
         "display_name", "osm_type", "osm_id"
     ].forEach(key => {
-        if (!merged[key] && incoming[key]) {
-            merged[key] = incoming[key];
-        }
+        if (!merged[key] && incoming[key]) merged[key] = incoming[key];
     });
 
     if (incoming.extratags && Object.keys(incoming.extratags).length) {
@@ -402,16 +374,13 @@ function setGeoText(element, value, fallback = "Donnée indisponible") {
     if (!element) return;
 
     element.textContent =
-        value !== undefined &&
-        value !== null &&
-        String(value).trim() !== ""
+        value !== undefined && value !== null && String(value).trim() !== ""
             ? value
             : fallback;
 }
 
 function formatNumber(value) {
     const number = Number(String(value).replace(",", "."));
-
     if (!Number.isFinite(number) || number <= 0) return null;
 
     return new Intl.NumberFormat("fr-FR", {
@@ -420,9 +389,7 @@ function formatNumber(value) {
 }
 
 function formatPopulation(value) {
-    const cleaned = String(value || "").replace(/[^\d]/g, "");
-    const number = Number(cleaned);
-
+    const number = Number(String(value || "").replace(/[^\d]/g, ""));
     if (!Number.isFinite(number) || number <= 0) return null;
 
     return new Intl.NumberFormat("fr-FR").format(number) + " habitants";
@@ -430,14 +397,13 @@ function formatPopulation(value) {
 
 function formatArea(value) {
     const number = Number(String(value).replace(",", "."));
-
     if (!Number.isFinite(number) || number <= 0) return null;
 
     return formatNumber(number) + " km²";
 }
 
 // ==========================================
-// 4. LIMITER LES REQUÊTES OPENSTREETMAP
+// 7. LIMITER LES REQUÊTES OPENSTREETMAP
 // ==========================================
 
 async function fetchNominatim(url) {
@@ -453,45 +419,7 @@ async function fetchNominatim(url) {
 }
 
 // ==========================================
-// 5. TRADUCTION MÉTÉO
-// ==========================================
-
-function getWeatherInfo(code, isDay = 1) {
-    const weatherCodes = {
-        0: ["Ensoleillé", "☀️"],
-        1: ["Principalement dégagé", "🌤️"],
-        2: ["Partiellement nuageux", "⛅"],
-        3: ["Couvert", "☁️"],
-        45: ["Brouillard", "🌫️"],
-        48: ["Brouillard givrant", "🌫️"],
-        51: ["Bruine légère", "🌦️"],
-        53: ["Bruine modérée", "🌦️"],
-        55: ["Bruine dense", "🌧️"],
-        61: ["Pluie légère", "🌦️"],
-        63: ["Pluie modérée", "🌧️"],
-        65: ["Pluie forte", "🌧️"],
-        71: ["Neige légère", "🌨️"],
-        73: ["Neige modérée", "🌨️"],
-        75: ["Neige forte", "❄️"],
-        80: ["Averses légères", "🌦️"],
-        81: ["Averses modérées", "🌧️"],
-        82: ["Fortes averses", "⛈️"],
-        95: ["Orage", "⛈️"],
-        96: ["Orage avec grêle", "⛈️"],
-        99: ["Orage violent", "⛈️"]
-    };
-
-    const info = weatherCodes[code] || ["Conditions inconnues", "🌡️"];
-
-    if (code === 0 && !isDay) {
-        return ["Ciel dégagé", "🌙"];
-    }
-
-    return info;
-}
-
-// ==========================================
-// 6. RECHERCHE OPEN-METEO
+// 8. RECHERCHE OPEN-METEO
 // ==========================================
 
 async function searchOpenMeteo(query) {
@@ -503,7 +431,7 @@ async function searchOpenMeteo(query) {
     const response = await fetch(url);
 
     if (!response.ok) {
-        throw new Error("Erreur de recherche Open-Meteo.");
+        throw new Error(`Open-Meteo Geocoding : erreur HTTP ${response.status}.`);
     }
 
     const data = await response.json();
@@ -524,70 +452,70 @@ async function searchOpenMeteo(query) {
     );
 }
 
-// ==========================================
-// 7. RECHERCHE OPENSTREETMAP
-// ==========================================
-
-async function searchOpenStreetMap(query) {
-    try {
-        const url =
-            "https://nominatim.openstreetmap.org/search" +
-            `?q=${encodeURIComponent(query)}` +
-            "&format=jsonv2&addressdetails=1&extratags=1" +
-            "&namedetails=1&limit=20&accept-language=fr";
-
-        const response = await fetchNominatim(url);
-
-        if (!response.ok) return [];
-
-        const data = await response.json();
-
-        return data.map(place => {
-            const address = place.address || {};
-
-            const locality =
-                address.city ||
-                address.town ||
-                address.village ||
-                address.hamlet ||
-                address.municipality ||
-                address.suburb ||
-                "";
-
-            return {
-                name: locality || place.name ||
-                    (place.display_name || "").split(",")[0],
-                country: address.country || "",
-                country_code: (address.country_code || "").toUpperCase(),
-                admin1:
-                    address.state || address.province || address.region || "",
-                admin2:
-                    address.county ||
-                    address.district ||
-                    address.municipality ||
-                    "",
-                admin3: locality,
-                latitude: Number(place.lat),
-                longitude: Number(place.lon),
-                display_name: place.display_name || "",
-                osm_type: place.osm_type || "",
-                osm_id: place.osm_id || "",
-                extratags: place.extratags || {},
-                source: "OpenStreetMap"
-            };
-        }).filter(place =>
-            Number.isFinite(place.latitude) &&
-            Number.isFinite(place.longitude)
-        );
-
-    } catch (error) {
-        console.warn("Erreur OpenStreetMap :", error);
-        return [];
+// Fonction explicitement demandée par SkillMe.
+async function getCoordinates(city) {
+    if (!city || !String(city).trim()) {
+        throw new Error("Veuillez saisir le nom d'une ville.");
     }
+
+    return searchOpenMeteo(String(city).trim());
 }
 
 // ==========================================
-// 8. FUSION ET DOUBLONS
+// 9. RECHERCHE OPENSTREETMAP
+// ==========================================
+
+async function searchOpenStreetMap(query) {
+    const url =
+        "https://nominatim.openstreetmap.org/search" +
+        `?q=${encodeURIComponent(query)}` +
+        "&format=jsonv2&addressdetails=1&extratags=1" +
+        "&namedetails=1&limit=20&accept-language=fr";
+
+    const response = await fetchNominatim(url);
+
+    if (!response.ok) {
+        throw new Error(`OpenStreetMap : erreur HTTP ${response.status}.`);
+    }
+
+    const data = await response.json();
+
+    return data.map(place => {
+        const address = place.address || {};
+
+        const locality =
+            address.city ||
+            address.town ||
+            address.village ||
+            address.hamlet ||
+            address.municipality ||
+            address.suburb ||
+            "";
+
+        return {
+            name: locality || place.name ||
+                (place.display_name || "").split(",")[0],
+            country: address.country || "",
+            country_code: (address.country_code || "").toUpperCase(),
+            admin1: address.state || address.province || address.region || "",
+            admin2: address.county || address.district || address.municipality || "",
+            admin3: locality,
+            latitude: Number(place.lat),
+            longitude: Number(place.lon),
+            display_name: place.display_name || "",
+            osm_type: place.osm_type || "",
+            osm_id: place.osm_id || "",
+            extratags: place.extratags || {},
+            source: "OpenStreetMap"
+        };
+    }).filter(place =>
+        Number.isFinite(place.latitude) &&
+        Number.isFinite(place.longitude)
+    );
+}
+
+// ==========================================
+// 10. FUSION ET DOUBLONS
 // ==========================================
 
 function removeDuplicateLocations(locations) {
@@ -599,17 +527,14 @@ function removeDuplicateLocations(locations) {
         const normalizedRegion = normalizeText(place.admin1);
 
         const duplicateIndex = uniqueResults.findIndex(existing => {
-            const sameName =
-                normalizeText(existing.name) === normalizedName;
+            const sameName = normalizeText(existing.name) === normalizedName;
 
             const sameCountry =
-                !existing.country_code ||
-                !place.country_code ||
+                !existing.country_code || !place.country_code ||
                 normalizeText(existing.country_code) === normalizedCountry;
 
             const sameRegion =
-                !existing.admin1 ||
-                !place.admin1 ||
+                !existing.admin1 || !place.admin1 ||
                 normalizeText(existing.admin1) === normalizedRegion;
 
             return sameName && sameCountry && sameRegion &&
@@ -629,24 +554,41 @@ function removeDuplicateLocations(locations) {
 
 async function findLocations(query) {
     const results = await Promise.allSettled([
-        searchOpenMeteo(query),
+        getCoordinates(query),
         searchOpenStreetMap(query)
     ]);
 
-    const openMeteoResults =
-        results[0].status === "fulfilled" ? results[0].value : [];
+    const openMeteoSuccess = results[0].status === "fulfilled";
+    const osmSuccess = results[1].status === "fulfilled";
 
-    const osmResults =
-        results[1].status === "fulfilled" ? results[1].value : [];
+    // Si les deux services échouent, il s'agit d'une erreur réseau.
+    if (!openMeteoSuccess && !osmSuccess) {
+        throw new Error(
+            "Erreur de connexion : les services de recherche météo sont momentanément indisponibles. Vérifiez votre connexion Internet."
+        );
+    }
 
-    return removeDuplicateLocations([
+    const openMeteoResults = openMeteoSuccess ? results[0].value : [];
+    const osmResults = osmSuccess ? results[1].value : [];
+
+    const locations = removeDuplicateLocations([
         ...osmResults,
         ...openMeteoResults
     ]);
+
+    // Un service est en panne et l'autre ne trouve rien :
+    // on ne peut pas confirmer que la ville n'existe pas.
+    if (locations.length === 0 && (!openMeteoSuccess || !osmSuccess)) {
+        throw new Error(
+            "Recherche incomplète : un service de géolocalisation est indisponible. Réessayez dans quelques instants."
+        );
+    }
+
+    return locations;
 }
 
 // ==========================================
-// 9. CHOIX DES LOCALITÉS
+// 11. CHOIX DES LOCALITÉS
 // ==========================================
 
 function showLocationChoices(locations) {
@@ -655,8 +597,7 @@ function showLocationChoices(locations) {
     const label = document.createElement("label");
     label.textContent =
         "Plusieurs localités ont été trouvées. Choisissez la bonne :";
-    label.style.cssText =
-        "display:block;margin:15px 0 10px;color:white;";
+    label.style.cssText = "display:block;margin:15px 0 10px;color:white;";
 
     const select = document.createElement("select");
     select.style.cssText =
@@ -678,27 +619,22 @@ function showLocationChoices(locations) {
 
     button.addEventListener("click", async () => {
         const selected = locations[Number(select.value)];
+        if (!selected) return;
 
-        if (selected) {
-            locationPicker.replaceChildren();
-            await loadWeather(selected);
-        }
+        locationPicker.replaceChildren();
+        await loadWeather(selected);
     });
 
     locationPicker.append(label, select, button);
-
-    showStatus(
-        `${locations.length} localités trouvées. Choisissez votre destination.`
-    );
+    showStatus(`${locations.length} localités trouvées. Choisissez votre destination.`);
 }
 
 // ==========================================
-// 10. DÉTECTION DU CODE PAYS ET DRAPEAU
+// 12. CODES PAYS ET DRAPEAUX
 // ==========================================
 
 function getCountryCode(location) {
     const code = String(location?.country_code || "").toUpperCase();
-
     if (/^[A-Z]{2}$/.test(code)) return code;
 
     const country = normalizeText(location?.country || "");
@@ -764,7 +700,6 @@ function getCountryCode(location) {
 
 function createCountryFlag(countryCode) {
     const code = String(countryCode || "").toUpperCase();
-
     if (!/^[A-Z]{2}$/.test(code)) return "🌍";
 
     return String.fromCodePoint(
@@ -773,15 +708,12 @@ function createCountryFlag(countryCode) {
 }
 
 // ==========================================
-// 11. RÉINITIALISER LA FICHE GÉOGRAPHIQUE
+// 13. FICHE GÉOGRAPHIQUE
 // ==========================================
 
 function resetGeographicInformation(location) {
     const countryCode = getCountryCode(location);
-
-    if (countryCode) {
-        location.country_code = countryCode;
-    }
+    if (countryCode) location.country_code = countryCode;
 
     setGeoText(geoLocalityName, location.name);
     setGeoText(geoAdministrative, getPlaceDetails(location).join(", "));
@@ -798,9 +730,7 @@ function resetGeographicInformation(location) {
     setGeoText(geoLongitude, Number(location.longitude).toFixed(5));
     setGeoText(geoSource, "Open-Meteo, OpenStreetMap et Wikidata");
 
-    if (geoCountryFlag) {
-        geoCountryFlag.textContent = createCountryFlag(countryCode);
-    }
+    if (geoCountryFlag) geoCountryFlag.textContent = createCountryFlag(countryCode);
 
     if (geoPhoto) {
         geoPhoto.removeAttribute("src");
@@ -814,13 +744,12 @@ function resetGeographicInformation(location) {
     }
 
     if (geoLoading) {
-        geoLoading.textContent =
-            "Recherche des informations géographiques...";
+        geoLoading.textContent = "Recherche des informations géographiques...";
     }
 }
 
 // ==========================================
-// 12. INFORMATIONS DU PAYS — WIKIDATA
+// 14. INFORMATIONS DU PAYS — WIKIDATA
 // ==========================================
 
 async function loadCountryInformation(location, requestId) {
@@ -835,30 +764,22 @@ async function loadCountryInformation(location, requestId) {
 
     location.country_code = code;
 
-    if (geoCountryFlag) {
-        geoCountryFlag.textContent = createCountryFlag(code);
-    }
+    if (geoCountryFlag) geoCountryFlag.textContent = createCountryFlag(code);
 
     if (countryInformationCache.has(code)) {
         if (requestId === geographyRequestId) {
-            displayCountryInformation(
-                countryInformationCache.get(code),
-                location
-            );
+            displayCountryInformation(countryInformationCache.get(code), location);
         }
         return;
     }
 
     const sparqlQuery = `
-        SELECT DISTINCT ?countryLabel ?currencyLabel
-                        ?languageLabel ?continentLabel
+        SELECT DISTINCT ?countryLabel ?currencyLabel ?languageLabel ?continentLabel
         WHERE {
             ?country wdt:P297 "${code}" .
-
             OPTIONAL { ?country wdt:P38 ?currency . }
             OPTIONAL { ?country wdt:P37 ?language . }
             OPTIONAL { ?country wdt:P30 ?continent . }
-
             SERVICE wikibase:label {
                 bd:serviceParam wikibase:language "fr,en" .
             }
@@ -866,45 +787,33 @@ async function loadCountryInformation(location, requestId) {
     `;
 
     const url =
-        "https://query.wikidata.org/sparql" +
-        `?query=${encodeURIComponent(sparqlQuery)}` +
-        "&format=json";
+        "https://query.wikidata.org/sparql?query=" +
+        encodeURIComponent(sparqlQuery) + "&format=json";
 
     try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 20000);
 
         let response;
-
         try {
             response = await fetch(url, {
-                headers: {
-                    "Accept": "application/sparql-results+json"
-                },
+                headers: { Accept: "application/sparql-results+json" },
                 signal: controller.signal
             });
         } finally {
             clearTimeout(timeout);
         }
 
-        if (!response.ok) {
-            throw new Error(`Wikidata HTTP ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`Wikidata HTTP ${response.status}`);
 
         const result = await response.json();
-
         if (requestId !== geographyRequestId) return;
 
         const rows = result.results?.bindings || [];
-
-        if (!rows.length) {
-            throw new Error("Aucune information trouvée dans Wikidata.");
-        }
+        if (!rows.length) throw new Error("Aucune information trouvée dans Wikidata.");
 
         const uniqueValues = variable => [
-            ...new Set(
-                rows.map(row => row[variable]?.value || "").filter(Boolean)
-            )
+            ...new Set(rows.map(row => row[variable]?.value || "").filter(Boolean))
         ];
 
         const country = {
@@ -928,8 +837,6 @@ async function loadCountryInformation(location, requestId) {
             displayCountryInformation(country, location);
         }
 
-        console.log("WeatherNow : informations Wikidata :", country);
-
     } catch (error) {
         console.warn("Informations Wikidata indisponibles :", error);
 
@@ -944,76 +851,49 @@ async function loadCountryInformation(location, requestId) {
 function displayCountryInformation(country, location) {
     if (!country) return;
 
-    setGeoText(
-        geoCurrency,
-        (country.currencies || []).join(", "),
-        "Monnaie non renseignée dans Wikidata"
-    );
+    setGeoText(geoCurrency, (country.currencies || []).join(", "),
+        "Monnaie non renseignée dans Wikidata");
 
-    setGeoText(
-        geoLanguages,
-        (country.languages || []).join(", "),
-        "Langues non renseignées dans Wikidata"
-    );
+    setGeoText(geoLanguages, (country.languages || []).join(", "),
+        "Langues non renseignées dans Wikidata");
 
-    setGeoText(
-        geoContinent,
-        (country.continents || []).join(", "),
-        "Continent non renseigné dans Wikidata"
-    );
+    setGeoText(geoContinent, (country.continents || []).join(", "),
+        "Continent non renseigné dans Wikidata");
 
-    setGeoText(
-        geoCountryName,
-        country.name || location.country
-    );
+    setGeoText(geoCountryName, country.name || location.country);
 
     if (geoCountryFlag) {
-        geoCountryFlag.textContent =
-            createCountryFlag(getCountryCode(location));
+        geoCountryFlag.textContent = createCountryFlag(getCountryCode(location));
     }
 }
 
 // ==========================================
-// 13. DÉTAILS OPENSTREETMAP
+// 15. DÉTAILS OPENSTREETMAP
 // ==========================================
 
 async function getOpenStreetMapDetails(location) {
     const osmType = location.osm_type;
     const osmId = location.osm_id;
 
-    if (!osmType || !osmId) {
-        return location.extratags || {};
-    }
+    if (!osmType || !osmId) return location.extratags || {};
 
     const cacheKey = `${osmType}_${osmId}`;
+    if (osmDetailsCache.has(cacheKey)) return osmDetailsCache.get(cacheKey);
 
-    if (osmDetailsCache.has(cacheKey)) {
-        return osmDetailsCache.get(cacheKey);
-    }
-
-    const typeMap = {
-        node: "N",
-        way: "W",
-        relation: "R"
-    };
-
+    const typeMap = { node: "N", way: "W", relation: "R" };
     const type = typeMap[String(osmType).toLowerCase()];
-
     if (!type) return location.extratags || {};
 
     try {
         const url =
-            "https://www.openstreetmap.org/api/0.6/" +
-            `${type}/${osmId}.json`;
+            `https://www.openstreetmap.org/api/0.6/${type}/${osmId}.json`;
 
         const response = await fetch(url);
-
-        if (!response.ok) {
-            return location.extratags || {};
-        }
+        if (!response.ok) return location.extratags || {};
 
         const data = await response.json();
         const element = data.elements?.[0];
+
         const tags = {
             ...(location.extratags || {}),
             ...(element?.tags || {})
@@ -1029,12 +909,11 @@ async function getOpenStreetMapDetails(location) {
 }
 
 // ==========================================
-// 14. POPULATION ET SUPERFICIE
+// 16. POPULATION ET SUPERFICIE
 // ==========================================
 
 function convertAreaToKm2(value, unitUrl = "") {
     const number = Number(value);
-
     if (!Number.isFinite(number) || number <= 0) return null;
 
     if (unitUrl.endsWith("/Q712226")) return number;
@@ -1049,11 +928,7 @@ async function searchLocalityStatisticsWikidata(location) {
     const latitude = Number(location.latitude);
     const longitude = Number(location.longitude);
 
-    if (
-        !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) ||
-        !location.name
-    ) {
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !location.name) {
         return null;
     }
 
@@ -1064,8 +939,7 @@ async function searchLocalityStatisticsWikidata(location) {
     const center = `Point(${longitude} ${latitude})`;
 
     const sparqlQuery = `
-        SELECT ?place ?placeLabel ?population ?area
-               ?populationDate ?distance
+        SELECT ?place ?placeLabel ?population ?area ?populationDate ?distance
         WHERE {
             SERVICE wikibase:around {
                 ?place wdt:P625 ?coordinates .
@@ -1074,27 +948,18 @@ async function searchLocalityStatisticsWikidata(location) {
                 bd:serviceParam wikibase:around.radius "10" .
                 bd:serviceParam wikibase:around.distance ?distance .
             }
-
             ?place rdfs:label ?placeLabel .
-
-            FILTER(
-                LANG(?placeLabel) = "fr" ||
-                LANG(?placeLabel) = "en"
-            )
-
+            FILTER(LANG(?placeLabel) = "fr" || LANG(?placeLabel) = "en")
             FILTER(
                 CONTAINS(LCASE(?placeLabel), LCASE("${safeName}"))
                 ||
                 CONTAINS(LCASE("${safeName}"), LCASE(?placeLabel))
             )
-
             OPTIONAL { ?place wdt:P1082 ?population . }
-
             OPTIONAL {
                 ?place p:P1082 ?populationStatement .
                 ?populationStatement pq:P585 ?populationDate .
             }
-
             OPTIONAL { ?place wdt:P2046 ?area . }
         }
         ORDER BY ASC(?distance)
@@ -1102,40 +967,30 @@ async function searchLocalityStatisticsWikidata(location) {
     `;
 
     const url =
-        "https://query.wikidata.org/sparql" +
-        `?query=${encodeURIComponent(sparqlQuery)}` +
-        "&format=json";
+        "https://query.wikidata.org/sparql?query=" +
+        encodeURIComponent(sparqlQuery) + "&format=json";
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
 
     try {
         const response = await fetch(url, {
-            headers: {
-                "Accept": "application/sparql-results+json"
-            },
+            headers: { Accept: "application/sparql-results+json" },
             signal: controller.signal
         });
 
-        if (!response.ok) {
-            throw new Error(`Wikidata HTTP ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`Wikidata HTTP ${response.status}`);
 
         const data = await response.json();
         const rows = data.results?.bindings || [];
-
-        const matchingRow = rows.find(row =>
-            row.population?.value || row.area?.value
-        );
+        const matchingRow = rows.find(row => row.population?.value || row.area?.value);
 
         if (!matchingRow) return null;
 
         const population = matchingRow.population?.value || null;
         const areaValue = matchingRow.area?.value || null;
-        const areaUnitUrl = matchingRow.area?.unit || "";
-
         const areaKm2 = areaValue
-            ? convertAreaToKm2(areaValue, areaUnitUrl)
+            ? convertAreaToKm2(areaValue, matchingRow.area?.unit || "")
             : null;
 
         return {
@@ -1165,19 +1020,12 @@ async function loadLocalityStatistics(location, requestId) {
 
     if (localityStatisticsCache.has(cacheKey)) {
         const cached = localityStatisticsCache.get(cacheKey);
-
         if (requestId !== geographyRequestId) return;
 
-        setGeoText(
-            geoPopulation,
-            cached.population,
-            "Non renseignée dans les sources disponibles"
-        );
-        setGeoText(
-            geoArea,
-            cached.area,
-            "Non renseignée dans les sources disponibles"
-        );
+        setGeoText(geoPopulation, cached.population,
+            "Non renseignée dans les sources disponibles");
+        setGeoText(geoArea, cached.area,
+            "Non renseignée dans les sources disponibles");
         setGeoText(geoSource, cached.source);
         return;
     }
@@ -1187,46 +1035,32 @@ async function loadLocalityStatistics(location, requestId) {
 
     try {
         const tags = await getOpenStreetMapDetails(location);
-
         if (requestId !== geographyRequestId) return;
 
         const populationValue =
             tags.population ||
             tags["population:total"] ||
-            tags["population:persons"] ||
-            "";
+            tags["population:persons"] || "";
 
         osmPopulation = formatPopulation(populationValue);
 
         const areaValue =
-            tags.land_area ||
-            tags.area_km2 ||
-            tags.area ||
-            tags.square_km ||
-            "";
+            tags.land_area || tags.area_km2 ||
+            tags.area || tags.square_km || "";
 
         if (areaValue) {
-            const rawArea = String(areaValue)
-                .replace(/\s/g, "")
-                .replace(",", ".");
-
-            const match = rawArea.match(
-                /^(\d+(?:\.\d+)?)(km2|km²|ha|m2|m²)?$/i
-            );
+            const rawArea = String(areaValue).replace(/\s/g, "").replace(",", ".");
+            const match = rawArea.match(/^(\d+(?:\.\d+)?)(km2|km²|ha|m2|m²)?$/i);
 
             if (match) {
                 let number = Number(match[1]);
                 const unit = (match[2] || "").toLowerCase();
 
                 if (unit === "ha") number /= 100;
-                if (unit === "m2" || unit === "m²") {
-                    number /= 1000000;
-                }
-
+                if (unit === "m2" || unit === "m²") number /= 1000000;
                 if (unit) osmArea = formatArea(number);
             }
         }
-
     } catch (error) {
         console.warn("Statistiques OpenStreetMap indisponibles :", error);
     }
@@ -1237,8 +1071,7 @@ async function loadLocalityStatistics(location, requestId) {
 
     if (!osmPopulation || !osmArea) {
         try {
-            wikidataStatistics =
-                await searchLocalityStatisticsWikidata(location);
+            wikidataStatistics = await searchLocalityStatisticsWikidata(location);
         } catch (error) {
             console.warn("Statistiques Wikidata indisponibles :", error);
         }
@@ -1246,11 +1079,8 @@ async function loadLocalityStatistics(location, requestId) {
 
     if (requestId !== geographyRequestId) return;
 
-    const finalPopulation =
-        osmPopulation || wikidataStatistics?.population || null;
-
-    const finalArea =
-        osmArea || wikidataStatistics?.area || null;
+    const finalPopulation = osmPopulation || wikidataStatistics?.population || null;
+    const finalArea = osmArea || wikidataStatistics?.area || null;
 
     let source = "Statistiques locales non disponibles";
 
@@ -1272,23 +1102,17 @@ async function loadLocalityStatistics(location, requestId) {
 
     localityStatisticsCache.set(cacheKey, result);
 
-    setGeoText(
-        geoPopulation,
-        finalPopulation,
-        "Non renseignée dans les sources disponibles"
-    );
-    setGeoText(
-        geoArea,
-        finalArea,
-        "Non renseignée dans les sources disponibles"
-    );
+    setGeoText(geoPopulation, finalPopulation,
+        "Non renseignée dans les sources disponibles");
+    setGeoText(geoArea, finalArea,
+        "Non renseignée dans les sources disponibles");
     setGeoText(geoSource, source);
 
     console.log("WeatherNow : statistiques géographiques :", result);
 }
 
 // ==========================================
-// 15. PHOTO DE LA LOCALITÉ — WIKIMEDIA
+// 17. PHOTO DE LA LOCALITÉ — WIKIMEDIA
 // ==========================================
 
 async function loadLocalityPhoto(location, requestId) {
@@ -1310,19 +1134,12 @@ async function loadLocalityPhoto(location, requestId) {
             "&format=json&origin=*";
 
         const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error("Recherche de photo indisponible.");
-        }
+        if (!response.ok) throw new Error("Recherche de photo indisponible.");
 
         const data = await response.json();
-
         if (requestId !== geographyRequestId) return;
 
-        const pages = data.query?.pages
-            ? Object.values(data.query.pages)
-            : [];
-
+        const pages = data.query?.pages ? Object.values(data.query.pages) : [];
         const excludedWords =
             /map|locator|coat.of.arms|blason|logo|flag|drapeau|emblem|seal|icon|diagram/i;
 
@@ -1338,9 +1155,7 @@ async function loadLocalityPhoto(location, requestId) {
         });
 
         if (!candidates.length) {
-            showPhotoPlaceholder(
-                "Aucune photo réelle trouvée pour cette localité."
-            );
+            showPhotoPlaceholder("Aucune photo réelle trouvée pour cette localité.");
             return;
         }
 
@@ -1350,9 +1165,7 @@ async function loadLocalityPhoto(location, requestId) {
         geoPhoto.onload = () => {
             if (requestId !== geographyRequestId) return;
             geoPhoto.hidden = false;
-            if (geoPhotoPlaceholder) {
-                geoPhotoPlaceholder.hidden = true;
-            }
+            if (geoPhotoPlaceholder) geoPhotoPlaceholder.hidden = true;
         };
 
         geoPhoto.onerror = () => {
@@ -1366,7 +1179,6 @@ async function loadLocalityPhoto(location, requestId) {
 
     } catch (error) {
         console.warn("Photo de la localité :", error);
-
         if (requestId === geographyRequestId) {
             showPhotoPlaceholder("Photo momentanément indisponible.");
         }
@@ -1386,27 +1198,19 @@ function showPhotoPlaceholder(message) {
 }
 
 // ==========================================
-// 16. CHARGER LES INFORMATIONS GÉOGRAPHIQUES
+// 18. CHARGER LES INFORMATIONS GÉOGRAPHIQUES
 // ==========================================
 
 async function loadGeographicInformation(location, timezone) {
     const requestId = ++geographyRequestId;
 
-    // Normaliser le code pays avant de réinitialiser la fiche.
     location.country_code = getCountryCode(location);
-
-    // Afficher immédiatement les informations de base et le drapeau.
     resetGeographicInformation(location);
 
-    setGeoText(
-        geoTimezone,
-        timezone,
-        "Fuseau horaire indisponible"
-    );
+    setGeoText(geoTimezone, timezone, "Fuseau horaire indisponible");
 
     if (geoLoading) {
-        geoLoading.textContent =
-            "Chargement des informations géographiques...";
+        geoLoading.textContent = "Chargement des informations géographiques...";
     }
 
     await Promise.allSettled([
@@ -1417,16 +1221,13 @@ async function loadGeographicInformation(location, timezone) {
 
     if (requestId !== geographyRequestId) return;
 
-    if (geoLoading) {
-        geoLoading.textContent =
-            "Recherche géographique terminée.";
-    }
+    if (geoLoading) geoLoading.textContent = "Recherche géographique terminée.";
 
     console.log("WeatherNow : fiche géographique actualisée.");
 }
 
 // ==========================================
-// 17. METTRE À JOUR LA CARTE
+// 19. METTRE À JOUR LA CARTE
 // ==========================================
 
 function updateWeatherMap(location) {
@@ -1463,23 +1264,19 @@ function updateWeatherMap(location) {
         `Latitude : ${latitude.toFixed(4)} — Longitude : ${longitude.toFixed(4)}`;
 
     popupContent.append(title);
-
     if (details.textContent) popupContent.append(details);
-
     popupContent.append(coordinatesText);
+
     selectedMarker.bindPopup(popupContent);
 }
 
 // ==========================================
-// 18. GÉOCODAGE INVERSÉ
+// 20. GÉOCODAGE INVERSÉ
 // ==========================================
 
 async function reverseGeocode(latitude, longitude) {
     const cacheKey = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
-
-    if (reverseGeocodeCache.has(cacheKey)) {
-        return reverseGeocodeCache.get(cacheKey);
-    }
+    if (reverseGeocodeCache.has(cacheKey)) return reverseGeocodeCache.get(cacheKey);
 
     try {
         const url =
@@ -1489,22 +1286,15 @@ async function reverseGeocode(latitude, longitude) {
             "&namedetails=1&zoom=10&accept-language=fr";
 
         const response = await fetchNominatim(url);
-
         if (!response.ok) return null;
 
         const data = await response.json();
         const address = data.address || {};
 
         const locality =
-            address.city ||
-            address.town ||
-            address.village ||
-            address.hamlet ||
-            address.municipality ||
-            address.suburb ||
-            address.county ||
-            data.name ||
-            "";
+            address.city || address.town || address.village ||
+            address.hamlet || address.municipality || address.suburb ||
+            address.county || data.name || "";
 
         if (!locality) return null;
 
@@ -1512,20 +1302,10 @@ async function reverseGeocode(latitude, longitude) {
             name: locality,
             country: address.country || "",
             country_code: (address.country_code || "").toUpperCase(),
-            admin1:
-                address.state || address.province || address.region || "",
-            admin2:
-                address.county ||
-                address.district ||
-                address.municipality ||
-                "",
-            admin3:
-                address.city ||
-                address.town ||
-                address.village ||
-                address.hamlet ||
-                address.suburb ||
-                "",
+            admin1: address.state || address.province || address.region || "",
+            admin2: address.county || address.district || address.municipality || "",
+            admin3: address.city || address.town || address.village ||
+                address.hamlet || address.suburb || "",
             latitude,
             longitude,
             display_name: data.display_name || "",
@@ -1545,39 +1325,40 @@ async function reverseGeocode(latitude, longitude) {
 }
 
 // ==========================================
-// 19. PRÉVISIONS MÉTÉO HEURE PAR HEURE
+// 21. PRÉVISIONS HEURE PAR HEURE
 // ==========================================
+
+function getNextDateString(dateString) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    const nextDate = new Date(Date.UTC(year, month - 1, day + 1));
+
+    return [
+        nextDate.getUTCFullYear(),
+        String(nextDate.getUTCMonth() + 1).padStart(2, "0"),
+        String(nextDate.getUTCDate()).padStart(2, "0")
+    ].join("-");
+}
 
 function renderHourlyForecast(hourlyData, currentData) {
     if (!hourlyForecastContainer) return;
 
     hourlyForecastContainer.replaceChildren();
 
-    if (
-        !hourlyData ||
-        !Array.isArray(hourlyData.time) ||
-        hourlyData.time.length === 0
-    ) {
+    if (!hourlyData || !Array.isArray(hourlyData.time) || !hourlyData.time.length) {
         hourlyForecastContainer.textContent =
             "Les prévisions horaires ne sont pas disponibles.";
 
         if (hourlyForecastStatus) {
-            hourlyForecastStatus.textContent =
-                "Aucune donnée horaire reçue.";
+            hourlyForecastStatus.textContent = "Aucune donnée horaire reçue.";
         }
         return;
     }
 
     const currentTime = currentData?.time || "";
     let startIndex = hourlyData.time.findIndex(time => time >= currentTime);
-
     if (startIndex < 0) startIndex = 0;
 
-    const endIndex = Math.min(
-        startIndex + 24,
-        hourlyData.time.length
-    );
-
+    const endIndex = Math.min(startIndex + 24, hourlyData.time.length);
     const currentDate = currentTime.slice(0, 10);
 
     for (let index = startIndex; index < endIndex; index++) {
@@ -1586,20 +1367,15 @@ function renderHourlyForecast(hourlyData, currentData) {
         const dateValue = timeValue.slice(0, 10);
 
         let dayLabel = "Après-demain";
-
         if (dateValue === currentDate) {
             dayLabel = "Aujourd'hui";
-        } else if (
-            currentDate &&
-            dateValue === getNextDateString(currentDate)
-        ) {
+        } else if (currentDate && dateValue === getNextDateString(currentDate)) {
             dayLabel = "Demain";
         }
 
         const temp = hourlyData.temperature_2m?.[index];
         const humidityValue = hourlyData.relative_humidity_2m?.[index];
-        const rainProbability =
-            hourlyData.precipitation_probability?.[index];
+        const rainProbability = hourlyData.precipitation_probability?.[index];
         const rainAmount = hourlyData.precipitation?.[index];
         const windSpeed = hourlyData.wind_speed_10m?.[index];
         const weatherCode = hourlyData.weather_code?.[index];
@@ -1637,29 +1413,19 @@ function renderHourlyForecast(hourlyData, currentData) {
 
         const precipitation = document.createElement("p");
         precipitation.className = "hourly-detail";
-        precipitation.textContent =
-            `💧 Précipitations : ${rainAmount ?? "--"} mm`;
+        precipitation.textContent = `💧 Précipitations : ${rainAmount ?? "--"} mm`;
 
         const humidityElement = document.createElement("p");
         humidityElement.className = "hourly-detail";
-        humidityElement.textContent =
-            `💦 Humidité : ${humidityValue ?? "--"} %`;
+        humidityElement.textContent = `💦 Humidité : ${humidityValue ?? "--"} %`;
 
         const windElement = document.createElement("p");
         windElement.className = "hourly-detail";
-        windElement.textContent =
-            `💨 Vent : ${windSpeed ?? "--"} km/h`;
+        windElement.textContent = `💨 Vent : ${windSpeed ?? "--"} km/h`;
 
         card.append(
-            day,
-            hour,
-            icon,
-            description,
-            temperatureElement,
-            rain,
-            precipitation,
-            humidityElement,
-            windElement
+            day, hour, icon, description, temperatureElement,
+            rain, precipitation, humidityElement, windElement
         );
 
         hourlyForecastContainer.appendChild(card);
@@ -1671,19 +1437,47 @@ function renderHourlyForecast(hourlyData, currentData) {
     }
 }
 
-function getNextDateString(dateString) {
-    const [year, month, day] = dateString.split("-").map(Number);
-    const nextDate = new Date(Date.UTC(year, month - 1, day + 1));
+// ==========================================
+// 22. FONCTION MÉTÉO DEMANDÉE PAR SKILLME
+// ==========================================
 
-    return [
-        nextDate.getUTCFullYear(),
-        String(nextDate.getUTCMonth() + 1).padStart(2, "0"),
-        String(nextDate.getUTCDate()).padStart(2, "0")
-    ].join("-");
+async function getWeather(lat, lon) {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) {
+        throw new Error("Coordonnées géographiques invalides.");
+    }
+
+    const url =
+        "https://api.open-meteo.com/v1/forecast" +
+        `?latitude=${encodeURIComponent(lat)}` +
+        `&longitude=${encodeURIComponent(lon)}` +
+        "&current=temperature_2m,relative_humidity_2m," +
+        "apparent_temperature,is_day,precipitation," +
+        "weather_code,wind_speed_10m" +
+        "&hourly=temperature_2m,relative_humidity_2m," +
+        "precipitation_probability,precipitation," +
+        "weather_code,wind_speed_10m,is_day" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+        "&timezone=auto&forecast_days=7";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(
+            `Erreur météo : impossible de récupérer les données (HTTP ${response.status}).`
+        );
+    }
+
+    const data = await response.json();
+
+    if (!data.current || !data.daily || !Array.isArray(data.daily.time)) {
+        throw new Error("Les données météo reçues sont incomplètes.");
+    }
+
+    return data;
 }
 
 // ==========================================
-// 20. AFFICHER LA MÉTÉO
+// 23. CHARGER ET AFFICHER LA MÉTÉO
 // ==========================================
 
 async function loadWeather(location) {
@@ -1693,58 +1487,31 @@ async function loadWeather(location) {
         showStatus(`Récupération de la météo pour ${location.name}...`);
 
         if (forecastContainer) {
-            forecastContainer.innerHTML =
-                "<p>Chargement des prévisions...</p>";
+            forecastContainer.innerHTML = "<p>Chargement des prévisions...</p>";
         }
 
         if (hourlyForecastContainer) {
             hourlyForecastContainer.replaceChildren();
 
             const loading = document.createElement("p");
-            loading.textContent =
-                "Chargement des prévisions heure par heure...";
-
+            loading.textContent = "Chargement des prévisions heure par heure...";
             hourlyForecastContainer.appendChild(loading);
         }
 
         if (hourlyForecastStatus) {
-            hourlyForecastStatus.textContent =
-                "Récupération des données horaires...";
+            hourlyForecastStatus.textContent = "Récupération des données horaires...";
         }
 
-        const url =
-            "https://api.open-meteo.com/v1/forecast" +
-            `?latitude=${location.latitude}` +
-            `&longitude=${location.longitude}` +
-            "&current=temperature_2m,relative_humidity_2m," +
-            "apparent_temperature,is_day,precipitation," +
-            "weather_code,wind_speed_10m" +
-            "&hourly=temperature_2m,relative_humidity_2m," +
-            "precipitation_probability,precipitation," +
-            "weather_code,wind_speed_10m,is_day" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
-            "&timezone=auto&forecast_days=7";
-
-        const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error("Impossible de récupérer les données météo.");
-        }
-
-        const data = await response.json();
+        // Appel de la fonction getWeather() demandée par SkillMe.
+        const data = await getWeather(location.latitude, location.longitude);
 
         if (requestId !== weatherRequestId) return;
-
-        if (!data.current || !data.daily) {
-            throw new Error("Les données météo sont incomplètes.");
-        }
 
         latestWeatherData = data;
 
         if (cityName) cityName.textContent = location.name;
 
         renderCurrent(data.current);
-
         renderHourlyForecast(data.hourly, data.current);
 
         renderForecast(data.daily.time.map((date, index) => ({
@@ -1763,11 +1530,9 @@ async function loadWeather(location) {
 
         showStatus(
             `Météo actualisée pour ${location.name}` +
-            (area.length ? ` — ${area.join(", ")}` : "") +
-            "."
+            (area.length ? ` — ${area.join(", ")}` : "") + "."
         );
 
-        // Chargement de la fiche géographique et de la carte.
         loadGeographicInformation(location, data.timezone || "");
         updateWeatherMap(location);
 
@@ -1778,11 +1543,10 @@ async function loadWeather(location) {
     } catch (error) {
         if (requestId !== weatherRequestId) return;
 
-        showStatus(error.message);
+        showStatus(error.message || "Une erreur météo est survenue.");
 
         if (forecastContainer) {
-            forecastContainer.innerHTML =
-                "<p>Prévisions indisponibles.</p>";
+            forecastContainer.innerHTML = "<p>Prévisions indisponibles.</p>";
         }
 
         if (hourlyForecastContainer) {
@@ -1791,7 +1555,6 @@ async function loadWeather(location) {
             const message = document.createElement("p");
             message.textContent =
                 "Prévisions horaires momentanément indisponibles.";
-
             hourlyForecastContainer.appendChild(message);
         }
 
@@ -1805,14 +1568,14 @@ async function loadWeather(location) {
 }
 
 // ==========================================
-// 21. RECHERCHE D'UNE LOCALITÉ
+// 24. RECHERCHE D'UNE LOCALITÉ
 // ==========================================
 
 async function searchWeather(query) {
     const requestId = ++searchRequestId;
 
     try {
-        const cleanQuery = query.trim();
+        const cleanQuery = String(query || "").trim();
 
         if (!cleanQuery) {
             showStatus("Veuillez saisir une localité.");
@@ -1830,7 +1593,7 @@ async function searchWeather(query) {
 
         if (locations.length === 0) {
             throw new Error(
-                "Aucune localité trouvée. Vérifiez le nom ou ajoutez le pays."
+                "Ville introuvable. Vérifiez l'orthographe ou essayez avec le nom du pays."
             );
         }
 
@@ -1844,11 +1607,10 @@ async function searchWeather(query) {
     } catch (error) {
         if (requestId !== searchRequestId) return;
 
-        showStatus(error.message);
+        showStatus(error.message || "Erreur pendant la recherche de la ville.");
 
         if (forecastContainer) {
-            forecastContainer.innerHTML =
-                "<p>Prévisions indisponibles.</p>";
+            forecastContainer.innerHTML = "<p>Prévisions indisponibles.</p>";
         }
 
         console.error("Recherche WeatherNow :", error);
@@ -1861,7 +1623,7 @@ async function searchWeather(query) {
 }
 
 // ==========================================
-// 22. FORMULAIRE DE RECHERCHE
+// 25. FORMULAIRE ET CONVERSION °C / °F
 // ==========================================
 
 if (searchForm) {
@@ -1889,46 +1651,34 @@ if (temperatureUnitButton) {
     temperatureUnitButton.textContent = "Afficher °F";
 }
 
-// Styles du bouton de conversion.
 const temperatureToggleStyle = document.createElement("style");
 temperatureToggleStyle.textContent = `
     .temperature-unit-toggle {
-        margin-left: 12px;
-        padding: 9px 14px;
-        border: 1px solid rgba(255,255,255,.25);
-        border-radius: 10px;
-        background: rgba(255,255,255,.10);
-        color: inherit;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background .2s ease, transform .2s ease;
+        margin-left:12px;padding:9px 14px;
+        border:1px solid rgba(255,255,255,.25);
+        border-radius:10px;background:rgba(255,255,255,.10);
+        color:inherit;font:inherit;font-size:13px;
+        font-weight:700;cursor:pointer;
+        transition:background .2s ease,transform .2s ease;
     }
-
     .temperature-unit-toggle:hover {
-        background: rgba(255,255,255,.18);
-        transform: translateY(-2px);
+        background:rgba(255,255,255,.18);
+        transform:translateY(-2px);
     }
-
-    @media (max-width: 520px) {
-        .temperature-unit-toggle {
-            margin: 10px 0 0;
-        }
+    @media(max-width:520px) {
+        .temperature-unit-toggle { margin:10px 0 0; }
     }
 `;
 document.head.appendChild(temperatureToggleStyle);
 
 // ==========================================
-// 23. GÉOLOCALISATION
+// 26. GÉOLOCALISATION
 // ==========================================
 
 if (locationButton) {
     locationButton.addEventListener("click", () => {
         if (!navigator.geolocation) {
-            showStatus(
-                "Votre navigateur ne prend pas en charge la géolocalisation."
-            );
+            showStatus("Votre navigateur ne prend pas en charge la géolocalisation.");
             return;
         }
 
@@ -1937,31 +1687,35 @@ if (locationButton) {
 
         navigator.geolocation.getCurrentPosition(
             async position => {
-                const location = {
-                    name: "Ma position",
-                    country: "",
-                    country_code: "",
-                    admin1: "",
-                    admin2: "",
-                    admin3: "",
-                    latitude: position.coords.latitude,
-                    longitude: position.coords.longitude,
-                    source: "Géolocalisation"
-                };
+                try {
+                    const location = {
+                        name: "Ma position",
+                        country: "",
+                        country_code: "",
+                        admin1: "",
+                        admin2: "",
+                        admin3: "",
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        source: "Géolocalisation"
+                    };
 
-                locationPicker.replaceChildren();
+                    locationPicker.replaceChildren();
 
-                const identified = await reverseGeocode(
-                    location.latitude,
-                    location.longitude
-                );
+                    const identified = await reverseGeocode(
+                        location.latitude,
+                        location.longitude
+                    );
 
-                if (identified) {
-                    Object.assign(location, identified);
+                    if (identified) Object.assign(location, identified);
+
+                    await loadWeather(location);
+
+                } catch (error) {
+                    showStatus(error.message || "Erreur de géolocalisation.");
+                } finally {
+                    locationButton.disabled = false;
                 }
-
-                await loadWeather(location);
-                locationButton.disabled = false;
             },
 
             error => {
@@ -1989,7 +1743,7 @@ if (locationButton) {
 }
 
 // ==========================================
-// 24. COMMANDES PERSONNALISÉES DE LA CARTE
+// 27. COMMANDES PERSONNALISÉES DE LA CARTE
 // ==========================================
 
 function createWeatherMapControl() {
@@ -1997,10 +1751,7 @@ function createWeatherMapControl() {
         options: { position: "bottomleft" },
 
         onAdd: function () {
-            const container = L.DomUtil.create(
-                "div",
-                "weather-map-control"
-            );
+            const container = L.DomUtil.create("div", "weather-map-control");
 
             container.style.cssText = `
                 width:245px;max-width:calc(100vw - 100px);
@@ -2080,15 +1831,7 @@ function createWeatherMapControl() {
 
             radarLegendStatus = status;
 
-            container.append(
-                heading,
-                radarButton,
-                divider,
-                legendTitle,
-                legend,
-                status
-            );
-
+            container.append(heading, radarButton, divider, legendTitle, legend, status);
             return container;
         }
     });
@@ -2097,7 +1840,7 @@ function createWeatherMapControl() {
 }
 
 // ==========================================
-// 25. BOUTON RADAR
+// 28. BOUTON RADAR
 // ==========================================
 
 function updateRadarControl() {
@@ -2106,20 +1849,16 @@ function updateRadarControl() {
     const radarIsVisible = weatherMap.hasLayer(radarLayer);
 
     radarControlButton.disabled = !radarAvailable;
-
     radarControlButton.textContent = radarIsVisible
         ? "🌧️ Désactiver le radar"
         : "🌧️ Activer le radar";
 
-    radarControlButton.style.background = radarIsVisible
-        ? "#2563eb"
-        : "#475569";
-
+    radarControlButton.style.background = radarIsVisible ? "#2563eb" : "#475569";
     radarControlButton.style.opacity = radarAvailable ? "1" : "0.6";
 }
 
 // ==========================================
-// 26. INITIALISER LA CARTE MONDIALE
+// 29. INITIALISER LA CARTE MONDIALE
 // ==========================================
 
 function initializeWeatherMap() {
@@ -2149,8 +1888,7 @@ function initializeWeatherMap() {
     const satelliteLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
-            attribution:
-                "Tiles © Esri — Sources: Esri, Maxar, Earthstar Geographics",
+            attribution: "Tiles © Esri — Sources: Esri, Maxar, Earthstar Geographics",
             maxZoom: 18,
             minZoom: 2
         }
@@ -2159,8 +1897,7 @@ function initializeWeatherMap() {
     const streetLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
         {
-            attribution:
-                "Sources: Esri, HERE, Garmin, USGS, OpenStreetMap contributors",
+            attribution: "Sources: Esri, HERE, Garmin, USGS, OpenStreetMap contributors",
             maxZoom: 18,
             minZoom: 2
         }
@@ -2188,29 +1925,20 @@ function initializeWeatherMap() {
         "🏷️ Noms des villes et frontières": labelsLayer
     };
 
-    mapLayerControl = L.control.layers(
-        baseLayers,
-        overlayLayers,
-        {
-            collapsed: false,
-            position: "topright"
-        }
-    );
+    mapLayerControl = L.control.layers(baseLayers, overlayLayers, {
+        collapsed: false,
+        position: "topright"
+    });
 
     mapLayerControl.addTo(weatherMap);
     createWeatherMapControl();
 
-    satelliteLayer.on("tileerror", error => {
-        console.warn("Erreur satellite Esri :", error);
-    });
-
-    streetLayer.on("tileerror", error => {
-        console.warn("Erreur carte routière Esri :", error);
-    });
-
-    labelsLayer.on("tileerror", error => {
-        console.warn("Erreur des noms géographiques :", error);
-    });
+    satelliteLayer.on("tileerror", error =>
+        console.warn("Erreur satellite Esri :", error));
+    streetLayer.on("tileerror", error =>
+        console.warn("Erreur carte routière Esri :", error));
+    labelsLayer.on("tileerror", error =>
+        console.warn("Erreur des noms géographiques :", error));
 
     weatherMap.on("overlayadd", event => {
         if (event.layer === radarLayer) updateRadarControl();
@@ -2256,12 +1984,11 @@ function initializeWeatherMap() {
         loading.textContent = "Recherche du nom géographique...";
 
         popupContent.append(title, coordinates, loading);
-
         selectedMarker.bindPopup(popupContent).openPopup();
+
         showStatus("Identification de la localité sélectionnée...");
 
         const identified = await reverseGeocode(latitude, longitude);
-
         if (clickId !== mapClickRequestId) return;
 
         if (identified) {
@@ -2287,11 +2014,7 @@ function initializeWeatherMap() {
             `Latitude : ${latitude.toFixed(4)} — Longitude : ${longitude.toFixed(4)}`;
 
         newPopup.append(newTitle);
-
-        if (geographicDetails.textContent) {
-            newPopup.append(geographicDetails);
-        }
-
+        if (geographicDetails.textContent) newPopup.append(geographicDetails);
         newPopup.append(newCoordinates);
 
         selectedMarker.bindPopup(newPopup).openPopup();
@@ -2301,14 +2024,13 @@ function initializeWeatherMap() {
     });
 
     setTimeout(() => weatherMap.invalidateSize(), 500);
-
     loadRainViewerRadar();
 
     console.log("WeatherNow : carte hybride mondiale initialisée.");
 }
 
 // ==========================================
-// 27. RADAR RAINVIEWER
+// 30. RADAR RAINVIEWER
 // ==========================================
 
 async function loadRainViewerRadar() {
@@ -2351,18 +2073,14 @@ async function loadRainViewerRadar() {
             zIndex: 10
         });
 
-        radarLayer.on("tileerror", error => {
-            console.warn("Erreur de chargement du radar :", error);
-        });
+        radarLayer.on("tileerror", error =>
+            console.warn("Erreur de chargement du radar :", error));
 
         radarLayer.addTo(weatherMap);
         radarAvailable = true;
 
         if (mapLayerControl) {
-            mapLayerControl.addOverlay(
-                radarLayer,
-                "🌧️ Radar des précipitations"
-            );
+            mapLayerControl.addOverlay(radarLayer, "🌧️ Radar des précipitations");
         }
 
         updateRadarControl();
@@ -2389,7 +2107,7 @@ async function loadRainViewerRadar() {
 }
 
 // ==========================================
-// 28. INITIALISATION
+// 31. INITIALISATION DE WEATHER NOW
 // ==========================================
 
 initializeWeatherMap();
