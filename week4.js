@@ -201,10 +201,13 @@
         };
     }
 
-    // La fonction de rendu de la semaine 2 émet cet événement à chaque changement d'unité.
-    window.addEventListener("weathernow:temperature-unit-change", event => {
-        writeStorage(STORAGE_KEYS.unit, event.detail?.unit === "F" ? "F" : "C");
-    });
+    // Mémorise l'unité à chaque clic sur le bouton °C / °F.
+    if (unitButton) {
+        unitButton.addEventListener("click", () => {
+            const nextUnit = unitButton.textContent.includes("°C") ? "F" : "C";
+            writeStorage(STORAGE_KEYS.unit, nextUnit);
+        });
+    }
 
     renderFavorites();
     updateSaveButton();
